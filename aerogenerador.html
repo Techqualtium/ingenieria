@@ -173,7 +173,7 @@
       <li>Energía anual: distribución de Weibull (k = 1,8-2,2 según sitio) escalada a la altura del buje, disponibilidad del 97 %, sin pérdidas por estela de otras turbinas. Densidad del aire fija: 1,225 kg/m³ (nivel del mar, 15 °C).</li>
       <li>Presets de máquina: tipo NREL 2 MW clásico, turbinas comerciales de 4-5 MW y Ø 150 m, y la referencia IEA 15 MW (Gaertner et al., NREL/TP-5000-75698, 2020: Ø 240 m, buje a 150 m, punta 95 m/s).</li>
       <li>Rendimientos típicos de tren de potencia (multiplicadora 97-98 %, generador 95-98 %, electrónica 98-99 % por etapa, transformador ~99 %): Wind Energy Handbook y fichas de fabricantes. Se toman constantes; en la realidad bajan a carga parcial.</li>
-      <li>Equivalencias: consumo eléctrico de España ≈ 245 TWh/año y de la Comunidad de Madrid ≈ 28 TWh/año (Red Eléctrica, informes del sistema eléctrico, aprox.); coche eléctrico ≈ 17 kWh/100 km y ≈ 12.000 km/año (DGT/IDAE, aprox.); cargador doméstico 7,4 kW; carga de un móvil ≈ 15 Wh; bombilla LED 10 W.</li>
+      <li>Equivalencias: demanda eléctrica de la Comunidad de Madrid en 2025: 28.876 GWh (<a href="https://www.ree.es/sites/default/files/07_SALA_PRENSA/Documentos/2026/np-madrid.pdf">Red Eléctrica, nota de prensa Madrid</a>); de España en 2025: ≈ 256 TWh, dato provisional (<a href="https://www.ree.es/sites/default/files/2025-12/1912-np-datos-cierre-2025.pdf">Red Eléctrica, avance de cierre 2025</a>); coche eléctrico ≈ 17 kWh/100 km y ≈ 12.000 km/año (DGT/IDAE, aprox.); cargador doméstico 7,4 kW; carga de un móvil ≈ 15 Wh; bombilla LED 10 W.</li>
       <li>Hogar medio en España: ~3.500 kWh de electricidad al año (IDAE, proyecto SPAHOUSEC).</li>
     </ul>
   </details>
@@ -464,7 +464,7 @@ document.querySelectorAll("#eqTabs button").forEach(b => b.onclick = () => { eqM
   document.querySelectorAll("#eqTabs button").forEach(x => x.classList.toggle("on", x === b)); update(); });
 
 // --- equivalencias ---
-const HOME_W = HOME_KWH * 1000 / 8760, EV_KWH_KM = 0.17, EV_KM_YEAR = 12000, MADRID_KWH = 28e9, SPAIN_KWH = 245e9;
+const HOME_W = HOME_KWH * 1000 / 8760, EV_KWH_KM = 0.17, EV_KM_YEAR = 12000, MADRID_KWH = 28.876e9, SPAIN_KWH = 256e9;
 function equivalences() {
   const { t, a } = cur; let items;
   if (eqMode === "now") {
