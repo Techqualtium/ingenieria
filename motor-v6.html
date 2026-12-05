@@ -18,9 +18,9 @@
 <main>
   <div class="top"><a href="./">← Simuladores</a><a href="https://techqualtium.github.io/">Techqualtium</a></div>
   <h1>🏎️ Simulador de motor</h1>
-  <p class="lead">Motor de gasolina de 4 tiempos. Toca compresión, presión de admisión, mezcla o avance y mira qué pasa con el par, la potencia y el consumo.</p>
+  <p class="lead">Motor de gasolina de 4 tiempos en V. Toca compresión, presión de admisión, mezcla o avance y mira qué pasa con el par, la potencia y el consumo.</p>
 
-  <canvas id="cv" width="720" height="300" aria-label="Animación de los pistones"></canvas>
+  <canvas id="cv" width="720" height="340" aria-label="Animación de los pistones"></canvas>
   <p style="color:var(--muted);font-size:.85rem;margin:6px 2px 0" id="slow"></p>
 
   <div class="stats" style="margin-top:12px">
@@ -212,28 +212,50 @@ function draw(now) {
   $("slow").textContent = `Cámara lenta ×${SLOW}: a ${fmt(rpm)} rpm el motor real da ${fmt(rpm / 60)} vueltas por segundo. Una explosión cada ${fmt(720 / n, 0)}° de cigüeñal.`;
   const W = cv.width, H = cv.height;
   ctx.fillStyle = "#070a10"; ctx.fillRect(0, 0, W, H);
-  const pitch = Math.min(110, (W - 40) / n), bore = pitch * 0.7 * Math.min(1, P.diametro_mm / 90);
-  const r = 34 * P.carrera_mm / 110, Lr = 3.2 * r, cy = H - 40;
+  // Disposición en V: cilindros impares a la bancada izquierda, pares a la derecha,
+  // cada pareja sobre la misma muñequilla del cigüeñal. 1 cilindro: vertical.
+  const vee = n > 1, slots = Math.ceil(n / 2) || 1, half = vee ? Math.PI / 6 : 0; // V a 60°
+  const pitch = (W - 40) / (vee ? slots : 1);
+  const rBase = Math.min(38, (pitch - 10) / 5.6);       // evita que se solapen las parejas
+  const r = rBase * P.carrera_mm / 110, Lr = 3.2 * rBase * 86 / 110;
+  const bore = 1.4 * rBase * P.diametro_mm / 105;
+  const cy = H - 30 - r;
+  ctx.font = "bold 20px system-ui";
+  for (let k = 0; k < slots; k++) {
+    const x0 = (W - pitch * slots) / 2 + pitch * (k + .5);
+    ctx.strokeStyle = "#3b4a63"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x0, cy, r, 0, 7); ctx.stroke();
+  }
   for (let i = 0; i < n; i++) {
-    const x0 = (W - pitch * n) / 2 + pitch * (i + .5);
-    const local = ((crank - i * 720 / n) % 720 + 720) % 720;
+    const k = vee ? Math.floor(i / 2) : 0, bank = vee ? (i % 2 ? 1 : -1) : 0;
+    const x0 = (W - pitch * slots) / 2 + pitch * (k + .5);
+    const ang = bank * half;
+    // Las dos bielas de una pareja comparten muñequilla: ángulo global de la muñequilla
+    // y ángulo relativo al eje de cada cilindro.
+    const angDeg = ang * 180 / Math.PI;
+    const pinDeg = vee ? crank - k * 360 / slots : crank;
+    const local = (((pinDeg - angDeg + (bank > 0 ? 360 : 0)) % 720) + 720) % 720;
     const th = local * Math.PI / 180;
     const dist = r * Math.cos(th) + Math.sqrt(Lr * Lr - (r * Math.sin(th)) ** 2);
-    const py = cy - dist, top = cy - Lr - r - 40;
-    ctx.fillStyle = "#1a2232"; ctx.fillRect(x0 - bore / 2 - 4, top, bore + 8, Lr - r + 46);
+    ctx.save(); ctx.translate(x0, cy); ctx.rotate(ang);
+    const py = -dist, top = -(Lr + r + 40);
+    ctx.fillStyle = "#1a2232"; ctx.fillRect(-bore / 2 - 4, top, bore + 8, Lr - r + 30);
     if (local < 100) {
       const a = 1 - local / 100;
       ctx.fillStyle = `rgba(255,${120 + 100 * a | 0},0,${.35 + .6 * a})`;
-      ctx.fillRect(x0 - bore / 2, top, bore, py - 14 - top);
+      ctx.fillRect(-bore / 2, top, bore, py - 10 - top);
     }
-    ctx.fillStyle = "#c9d2e0"; ctx.fillRect(x0 - bore / 2, py - 14, bore, 26);
-    const pinX = x0 + r * Math.sin(th), pinY = cy - r * Math.cos(th);
+    ctx.fillStyle = "#c9d2e0"; ctx.fillRect(-bore / 2, py - 10, bore, 20);
+    const pinX = r * Math.sin(th), pinY = -r * Math.cos(th);
     ctx.strokeStyle = "#7c8aa3"; ctx.lineWidth = Math.max(3, bore / 8); ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(x0, py); ctx.lineTo(pinX, pinY); ctx.stroke();
-    ctx.strokeStyle = "#3b4a63"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x0, cy, r, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(pinX, pinY); ctx.stroke();
     ctx.fillStyle = "#ffcc00"; ctx.beginPath(); ctx.arc(pinX, pinY, 5, 0, 7); ctx.fill();
-    ctx.fillStyle = "#94a3b8"; ctx.font = "bold 20px system-ui"; ctx.fillText(i + 1, x0 - 6, top - 8);
+    ctx.rotate(-ang);
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillText(i + 1, Math.sin(ang) * (-top + 16) - 6, -Math.cos(ang) * (-top + 16));
+    ctx.restore();
   }
+  ctx.fillStyle = "#3b4a63";
+  for (let k = 0; k < slots; k++) { const x0 = (W - pitch * slots) / 2 + pitch * (k + .5); ctx.beginPath(); ctx.arc(x0, cy, 6, 0, 7); ctx.fill(); }
   requestAnimationFrame(draw);
 }
 
