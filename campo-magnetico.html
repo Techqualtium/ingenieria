@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Campo magnético bajo una torre de alta tensión · Techqualtium</title>
+<meta name="description" content="Calcula el campo magnético a pie de calle bajo una línea de alta tensión y compáralo con el límite de 100 µT del RD 1066/2001.">
+<meta name="theme-color" content="#0b0f17">
+<link rel="stylesheet" href="sim.css">
+</head>
+<body>
+<main>
+  <div class="top"><a href="./">← Simuladores</a><a href="https://techqualtium.github.io/">Techqualtium</a></div>
+  <h1>🗼 ¿Es peligroso vivir bajo una torre de alta tensión?</h1>
+  <p class="lead">Calculamos el campo magnético a 1 m del suelo (tu altura de pecho, más o menos) y lo comparamos con el límite legal en España: <b>100 µT</b> a 50 Hz.</p>
+
+  <canvas id="cv" width="720" height="560" aria-label="Perfil del campo magnético bajo la línea"></canvas>
+
+  <div class="panel">
+    <div class="ctrl">
+      <label for="x">Dónde estás tú <output id="xo"></output></label>
+      <input id="x" type="range" min="-60" max="60" step="1" value="0">
+      <small>0 = justo debajo del cable central. Arrastra para alejarte.</small>
+    </div>
+    <div class="ctrl">
+      <label for="I">Corriente por fase <output id="Io"></output></label>
+      <input id="I" type="range" min="50" max="3000" step="50" value="1000">
+      <small>Depende de cuánta electricidad se esté consumiendo. Una línea de 400 kV muy cargada: 1.000-2.000 A.</small>
+    </div>
+    <div class="ctrl">
+      <label for="H">Altura de los cables <output id="Ho"></output></label>
+      <input id="H" type="range" min="6" max="40" step="0.5" value="12">
+      <small>El punto más bajo es a mitad de vano (entre dos torres), sobre todo en verano: el cable se dilata y cuelga más.</small>
+    </div>
+    <div class="ctrl">
+      <label for="d">Separación entre fases <output id="do"></output></label>
+      <input id="d" type="range" min="0.5" max="15" step="0.5" value="10">
+    </div>
+    <div class="presets">
+      <button data-p="1500,12,10">400 kV a plena carga</button>
+      <button data-p="600,10,7">220 kV normal</button>
+      <button data-p="300,8,1">20 kV de barrio</button>
+      <button data-p="3000,6,15">Caso imposible</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat" id="bBox"><b id="b"></b><span>Campo donde estás</span></div>
+    <div class="stat"><b id="pct"></b><span>Del límite legal (100 µT)</span></div>
+    <div class="stat"><b id="bmax"></b><span>Máximo a lo ancho</span></div>
+    <div class="stat"><b id="need"></b><span>Corriente que haría falta para llegar a 100 µT</span></div>
+  </div>
+  <div class="wow" id="wow"></div>
+
+  <details>
+    <summary>Para comparar</summary>
+    <ul>
+      <li>Secador de pelo a 3 cm: de 6 a 2.000 µT. A 30 cm: 0,01-7 µT (OMS).</li>
+      <li>Placa de inducción o microondas de cerca: decenas de µT.</li>
+      <li>El campo magnético de la Tierra: unos 45 µT en España, pero es estático (0 Hz), no se compara con este límite.</li>
+    </ul>
+  </details>
+  <details>
+    <summary>Fuentes y simplificaciones</summary>
+    <ul>
+      <li>Real Decreto 1066/2001, anexo II: nivel de referencia para el público a 50 Hz = 100 µT (5 kV/m de campo eléctrico). Viene de la Recomendación 1999/519/CE.</li>
+      <li>OMS, nota descriptiva n.º 322 y página "Campos electromagnéticos y salud pública" (valores típicos de electrodomésticos).</li>
+      <li>Modelo: tres conductores rectos e infinitos en horizontal, corrientes trifásicas equilibradas desfasadas 120°, ley de Biot-Savart (B = μ₀I / 2πr) sumando fasores. Sin cable de tierra ni corrientes de retorno por el terreno. Es la aproximación estándar de primer orden.</li>
+    </ul>
+  </details>
+
+  <footer>Gratis y sin registro · <a href="https://techqualtium.github.io/">techqualtium.github.io</a></footer>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = (x, d = 1) => x.toLocaleString("es-ES", { maximumFractionDigits: d });
+const MU0_2PI = 2e-7, LIMIT = 100, Y = 1; // T·m/A, µT, altura de medida (m)
+
+// Campo eficaz (µT) en (x, Y) por 3 fases horizontales a altura H separadas d
+function B(x, I, H, d) {
+  let bxr = 0, bxi = 0, byr = 0, byi = 0;
+  for (let k = -1; k <= 1; k++) {
+    const xk = k * d, ph = (k + 1) * 2 * Math.PI / 3;
+    const ir = I * Math.cos(ph), ii = -I * Math.sin(ph);
+    const dx = x - xk, dy = Y - H, r2 = dx * dx + dy * dy;
+    bxr += MU0_2PI * ir * (-dy) / r2; bxi += MU0_2PI * ii * (-dy) / r2;
+    byr += MU0_2PI * ir * dx / r2;    byi += MU0_2PI * ii * dx / r2;
+  }
+  return Math.sqrt(bxr * bxr + bxi * bxi + byr * byr + byi * byi) * 1e6;
+}
+
+const cv = $("cv"), ctx = cv.getContext("2d");
+function update() {
+  const x = +$("x").value, I = +$("I").value, H = +$("H").value, d = +$("d").value;
+  $("xo").textContent = (x === 0 ? "debajo" : Math.abs(x) + " m al " + (x < 0 ? "lado izq." : "lado der."));
+  $("Io").textContent = fmt(I, 0) + " A";
+  $("Ho").textContent = fmt(H) + " m";
+  $("do").textContent = fmt(d) + " m";
+
+  const b = B(x, I, H, d);
+  let bmax = 0;
+  for (let xi = -60; xi <= 60; xi += 0.5) bmax = Math.max(bmax, B(xi, I, H, d));
+  $("b").textContent = fmt(b, b < 1 ? 2 : 1) + " µT";
+  $("pct").textContent = fmt(b / LIMIT * 100, b < 1 ? 2 : 1) + " %";
+  $("bmax").textContent = fmt(bmax) + " µT";
+  $("need").textContent = fmt(I * LIMIT / bmax, 0) + " A";
+  $("bBox").className = "stat " + (b > LIMIT ? "bad" : "ok");
+  $("wow").innerHTML = b > LIMIT
+    ? "⚠️ Por encima del nivel de referencia. Con alturas y corrientes reales esto no pasa: la normativa de seguridad obliga a que los cables vayan mucho más altos."
+    : `Aquí tienes <b>${fmt(LIMIT / Math.max(b, 1e-6), 0)} veces menos</b> campo que el límite legal. Un secador de pelo pegado a la cabeza puede darte más.`;
+  draw(x, I, H, d, bmax);
+}
+
+function draw(xu, I, H, d, bmax) {
+  const W = cv.width, Hc = cv.height;
+  ctx.fillStyle = "#070a10"; ctx.fillRect(0, 0, W, Hc);
+  const groundY = 330, mPx = (groundY - 60) / (Math.max(H, 8) * 1.25); // escala vertical automática
+  const xPx = m => W / 2 + m * (W / 120);
+  // torre esquemática
+  ctx.strokeStyle = "#3b4a63"; ctx.lineWidth = 3;
+  const topY = groundY - H * mPx;
+  ctx.beginPath(); ctx.moveTo(W / 2 - 30, groundY); ctx.lineTo(W / 2 - 6, topY - 30); ctx.lineTo(W / 2 + 6, topY - 30); ctx.lineTo(W / 2 + 30, groundY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(xPx(-d) - 12, topY - 12); ctx.lineTo(xPx(d) + 12, topY - 12); ctx.stroke();
+  // conductores
+  [-1, 0, 1].forEach((k, i) => {
+    ctx.fillStyle = ["#ef4444", "#facc15", "#38bdf8"][i];
+    ctx.beginPath(); ctx.arc(xPx(k * d), topY, 10, 0, 7); ctx.fill();
+  });
+  ctx.fillStyle = "#94a3b8"; ctx.font = "bold 26px system-ui";
+  ctx.fillText(fmt(H) + " m", W / 2 + 36, (topY + groundY) / 2);
+  // suelo
+  ctx.fillStyle = "#132016"; ctx.fillRect(0, groundY, W, Hc - groundY);
+  // persona
+  const px = xPx(xu);
+  ctx.fillStyle = "#e8edf5";
+  const ph = Math.max(1.75 * mPx, 30);
+  ctx.beginPath(); ctx.arc(px, groundY - ph, 8, 0, 7); ctx.fill();
+  ctx.fillRect(px - 4, groundY - ph + 6, 8, ph - 6);
+
+  // gráfica del campo: banda inferior
+  ctx.font = "bold 22px system-ui";
+  const gTop = groundY + 40, gBot = Hc - 16, scale = Math.max(bmax * 1.15, 5);
+  const yOf = v => gBot - Math.min(v, scale) / scale * (gBot - gTop);
+  if (LIMIT <= scale) {
+    ctx.strokeStyle = "#ef4444"; ctx.setLineDash([6, 6]); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, yOf(LIMIT)); ctx.lineTo(W, yOf(LIMIT)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = "#ef4444"; ctx.fillText("Límite 100 µT", 10, yOf(LIMIT) - 8);
+  } else {
+    ctx.fillStyle = "#ef4444"; ctx.fillText(`Límite 100 µT: muy por encima (gráfica hasta ${fmt(scale, 0)} µT)`, 10, groundY + 28);
+  }
+  ctx.strokeStyle = "#ffcc00"; ctx.lineWidth = 3; ctx.beginPath();
+  for (let m = -60; m <= 60; m += 0.5) {
+    const v = B(m, I, H, d);
+    m === -60 ? ctx.moveTo(xPx(m), yOf(v)) : ctx.lineTo(xPx(m), yOf(v));
+  }
+  ctx.stroke();
+  ctx.fillStyle = "#ffcc00"; ctx.beginPath(); ctx.arc(px, yOf(B(xu, I, H, d)), 10, 0, 7); ctx.fill();
+}
+
+// tocar/arrastrar sobre el dibujo para moverte
+function moveTo(ev) {
+  const rect = cv.getBoundingClientRect();
+  const m = Math.round(((ev.clientX - rect.left) / rect.width - .5) * 120);
+  $("x").value = Math.max(-60, Math.min(60, m)); update();
+}
+let dragging = false;
+cv.addEventListener("pointerdown", e => { dragging = true; moveTo(e); });
+cv.addEventListener("pointermove", e => dragging && moveTo(e));
+window.addEventListener("pointerup", () => dragging = false);
+document.querySelectorAll("input").forEach(el => el.addEventListener("input", update));
+document.querySelectorAll(".presets button").forEach(b => b.onclick = () => {
+  const [i, h, dd] = b.dataset.p.split(",");
+  $("I").value = i; $("H").value = h; $("d").value = dd; update();
+});
+update();
+</script>
+</body>
+</html>

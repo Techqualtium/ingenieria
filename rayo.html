@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>¿Cuánta energía tiene un rayo? · Techqualtium</title>
+<meta name="description" content="Simulador de rayo: corriente, tensión, energía, temperatura y distancia del trueno.">
+<meta name="theme-color" content="#0b0f17">
+<link rel="stylesheet" href="sim.css">
+</head>
+<body>
+<main>
+  <div class="top"><a href="./">← Simuladores</a><a href="https://techqualtium.github.io/">Techqualtium</a></div>
+  <h1>⚡ ¿Cuánta energía tiene un rayo?</h1>
+  <p class="lead">Mueve los deslizadores. Toca el cielo para lanzar otro rayo.</p>
+
+  <canvas id="cv" width="720" height="420" aria-label="Animación de un rayo"></canvas>
+
+  <div class="panel">
+    <div class="ctrl">
+      <label for="I">Corriente máxima <output id="Io"></output></label>
+      <input id="I" type="range" min="5" max="300" step="1" value="30">
+      <small>Un rayo típico ronda los 30.000 A. Los más bestias (positivos) pasan de 200.000 A.</small>
+    </div>
+    <div class="ctrl">
+      <label for="V">Tensión nube–suelo <output id="Vo"></output></label>
+      <input id="V" type="range" min="10" max="1000" step="10" value="300">
+      <small>Entre decenas y cientos de millones de voltios. Un enchufe: 230 V.</small>
+    </div>
+    <div class="ctrl">
+      <label for="Q">Carga que baja al suelo <output id="Qo"></output></label>
+      <input id="Q" type="range" min="1" max="100" step="1" value="5">
+      <small>En culombios. Un rayo típico descarga unos 5 C por golpe y 15-20 C por destello completo.</small>
+    </div>
+    <div class="presets">
+      <button data-p="30,300,5">Rayo típico</button>
+      <button data-p="10,100,2">Rayo flojo</button>
+      <button data-p="250,1000,80">Rayo positivo bestia</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b id="E"></b><span>Energía (≈ carga × tensión)</span></div>
+    <div class="stat"><b id="P"></b><span>Potencia en el pico</span></div>
+    <div class="stat"><b id="kwh"></b><span>En kWh, como tu factura</span></div>
+    <div class="stat"><b id="casa"></b><span>Luz de una casa española</span></div>
+    <div class="stat"><b id="movil"></b><span>Cargas de móvil completas</span></div>
+    <div class="stat"><b id="gaso"></b><span>Litros de gasolina equivalentes</span></div>
+    <div class="stat wide"><b>≈ 30.000 °C</b><span>Temperatura del canal: unas 5 veces la superficie del Sol (≈ 5.500 °C). Por eso el aire explota y suena el trueno.</span></div>
+  </div>
+
+  <div class="wow" id="wow"></div>
+
+  <div class="panel">
+    <h2 style="margin:0 0 4px;font-size:1.2rem">⏱️ ¿A qué distancia ha caído?</h2>
+    <div class="ctrl">
+      <label for="T">Segundos entre el destello y el trueno <output id="To"></output></label>
+      <input id="T" type="range" min="0" max="30" step="0.5" value="3">
+    </div>
+    <div class="stats">
+      <div class="stat wide" id="distBox"><b id="dist"></b><span id="distTxt"></span></div>
+    </div>
+    <small style="color:var(--muted)">La luz llega casi al instante; el sonido va a unos 343 m/s (aire a 20 °C). Truco: segundos ÷ 3 = kilómetros.</small>
+  </div>
+
+  <details>
+    <summary>¿Por qué no aprovechamos la energía de los rayos?</summary>
+    <p>Porque es mucha potencia durante muy poco tiempo (microsegundos), cae donde quiere y la mayor parte se va en calor, luz y sonido. Un rayo típico equivale a unos cientos de kWh: la luz de una casa durante semanas, no la de una ciudad.</p>
+  </details>
+  <details>
+    <summary>Fuentes y simplificaciones</summary>
+    <ul>
+      <li>NOAA / National Weather Service: un rayo típico ronda los 300 millones de voltios y 30.000 A; el canal alcanza unos 50.000 °F (~27.700 °C).</li>
+      <li>Rakov &amp; Uman, <i>Lightning: Physics and Effects</i> (2003): corriente mediana del primer golpe negativo ~30 kA; carga ~5 C por golpe.</li>
+      <li>Energía estimada como E ≈ Q·V (orden de magnitud; el valor real depende de cómo cae la tensión durante la descarga).</li>
+      <li>Consumo medio de un hogar en España ≈ 3.500 kWh/año (≈ 9,6 kWh/día). Móvil ≈ 15 Wh por carga. Gasolina ≈ 32 MJ/L.</li>
+    </ul>
+  </details>
+
+  <footer>Gratis y sin registro · <a href="https://techqualtium.github.io/">techqualtium.github.io</a></footer>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = (x, d = 0) => x.toLocaleString("es-ES", { maximumFractionDigits: d, minimumFractionDigits: 0 });
+
+function siPower(w) {
+  if (w >= 1e12) return fmt(w / 1e12, 1) + " TW";
+  if (w >= 1e9) return fmt(w / 1e9, 1) + " GW";
+  return fmt(w / 1e6, 0) + " MW";
+}
+function siEnergy(j) {
+  if (j >= 1e9) return fmt(j / 1e9, 2) + " GJ";
+  return fmt(j / 1e6, 0) + " MJ";
+}
+function duration(days) {
+  if (days < 1) return fmt(days * 24, 0) + " horas";
+  if (days < 60) return fmt(days, 0) + " días";
+  if (days < 730) return fmt(days / 30.4, 1) + " meses";
+  return fmt(days / 365, 1) + " años";
+}
+
+function update(e) {
+  const IkA = +$("I").value, VMV = +$("V").value, Q = +$("Q").value, T = +$("T").value;
+  $("Io").textContent = fmt(IkA * 1000) + " A";
+  $("Vo").textContent = fmt(VMV) + " millones de V";
+  $("Qo").textContent = Q + " C";
+  const E = Q * VMV * 1e6;           // J
+  const P = IkA * 1e3 * VMV * 1e6;   // W (pico)
+  const kwh = E / 3.6e6;
+  $("E").textContent = siEnergy(E);
+  $("P").textContent = siPower(P);
+  $("kwh").textContent = fmt(kwh) + " kWh";
+  $("casa").textContent = duration(kwh / 9.6);
+  $("movil").textContent = fmt(kwh * 1000 / 15);
+  $("gaso").textContent = fmt(E / 32e6) + " L";
+  const espana = 28e9; // demanda media de España ≈ 28 GW
+  $("wow").innerHTML = `Durante una fracción de milisegundo este rayo descarga <b>${fmt(P / espana, 0)} veces</b> la potencia que consume toda España en ese momento (≈ 28 GW)… pero solo dura microsegundos.`;
+
+  const d = T * 343;
+  $("To").textContent = fmt(T, 1) + " s";
+  $("dist").textContent = d < 1000 ? fmt(d) + " m" : fmt(d / 1000, 1) + " km";
+  let txt, cls;
+  if (T < 10) { txt = "¡Muy cerca! Si oyes el trueno, estás al alcance de un rayo: métete en un edificio o en un coche."; cls = "bad"; }
+  else if (T < 30) { txt = "Aún puede alcanzarte: los rayos caen a más de 10 km de la tormenta."; cls = "bad"; }
+  else { txt = "Lejos, pero espera 30 minutos tras el último trueno antes de salir."; cls = "ok"; }
+  $("distTxt").textContent = txt;
+  $("distBox").className = "stat wide " + cls;
+  if (!e || e.target.id !== "T") strike();
+}
+
+// ---------- Animación ----------
+const cv = $("cv"), ctx = cv.getContext("2d");
+let bolt = [], flash = 0, lastStrike = 0;
+function makeBolt(x0, y0, x1, y1, depth, width, out) {
+  if (depth === 0) { out.push({ x0, y0, x1, y1, w: width }); return; }
+  const mx = (x0 + x1) / 2 + (Math.random() - .5) * Math.abs(y1 - y0) * .5;
+  const my = (y0 + y1) / 2;
+  makeBolt(x0, y0, mx, my, depth - 1, width, out);
+  makeBolt(mx, my, x1, y1, depth - 1, width, out);
+  if (depth > 2 && Math.random() < .45) {
+    const bx = mx + (Math.random() - .5) * 220, by = my + Math.random() * 120;
+    makeBolt(mx, my, bx, by, depth - 2, width * .4, out);
+  }
+}
+function strike() {
+  const now = performance.now();
+  if (now - lastStrike < 120) return;
+  lastStrike = now;
+  const I = +$("I").value;
+  const w = 1.5 + Math.sqrt(I) * .6;
+  bolt = [];
+  const x0 = 200 + Math.random() * 320;
+  makeBolt(x0, 60, x0 + (Math.random() - .5) * 200, 380, 6, w, bolt);
+  flash = 1;
+}
+function draw() {
+  const W = cv.width, H = cv.height;
+  ctx.fillStyle = "#070a10"; ctx.fillRect(0, 0, W, H);
+  if (flash > 0) { ctx.fillStyle = `rgba(200,210,255,${flash * .35})`; ctx.fillRect(0, 0, W, H); }
+  // nubes
+  ctx.fillStyle = "#1e2638";
+  for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(40 + i * 85, 40 + (i % 2) * 14, 60, 0, Math.PI * 2); ctx.fill(); }
+  // suelo
+  ctx.fillStyle = "#132016"; ctx.fillRect(0, 380, W, 40);
+  // rayo
+  if (flash > 0) {
+    ctx.lineCap = "round";
+    ctx.shadowColor = "#9ec9ff"; ctx.shadowBlur = 25 * flash;
+    bolt.forEach(s => {
+      ctx.strokeStyle = `rgba(255,255,255,${flash})`; ctx.lineWidth = s.w;
+      ctx.beginPath(); ctx.moveTo(s.x0, s.y0); ctx.lineTo(s.x1, s.y1); ctx.stroke();
+    });
+    ctx.shadowBlur = 0;
+    flash -= 0.025;
+  }
+  requestAnimationFrame(draw);
+}
+cv.addEventListener("pointerdown", () => { lastStrike = 0; strike(); });
+document.querySelectorAll("input").forEach(el => el.addEventListener("input", update));
+document.querySelectorAll(".presets button").forEach(b => b.onclick = () => {
+  const [i, v, q] = b.dataset.p.split(",");
+  $("I").value = i; $("V").value = v; $("Q").value = q; lastStrike = 0; update();
+});
+update(); draw();
+</script>
+</body>
+</html>

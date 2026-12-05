@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulador de motor V6 · Techqualtium</title>
+<meta name="description" content="Simulador de motor V6: cilindrada, RPM, potencia, par, velocidad y aceleración del pistón.">
+<meta name="theme-color" content="#0b0f17">
+<link rel="stylesheet" href="sim.css">
+</head>
+<body>
+<main>
+  <div class="top"><a href="./">← Simuladores</a><a href="https://techqualtium.github.io/">Techqualtium</a></div>
+  <h1>🏎️ Motor V6</h1>
+  <p class="lead">Seis cilindros en V a 60°, 4 tiempos. Cambia las medidas y las vueltas y mira qué sale.</p>
+
+  <canvas id="cv" width="720" height="380" aria-label="Animación de los 6 pistones"></canvas>
+  <p style="color:var(--muted);font-size:.85rem;margin:6px 2px 0" id="slow"></p>
+
+  <div class="panel">
+    <div class="ctrl">
+      <label for="rpm">Revoluciones <output id="rpmo"></output></label>
+      <input id="rpm" type="range" min="800" max="15000" step="100" value="6500">
+    </div>
+    <div class="ctrl">
+      <label for="D">Diámetro del cilindro <output id="Do"></output></label>
+      <input id="D" type="range" min="60" max="110" step="1" value="89">
+    </div>
+    <div class="ctrl">
+      <label for="S">Carrera del pistón <output id="So"></output></label>
+      <input id="S" type="range" min="40" max="110" step="1" value="80">
+    </div>
+    <div class="ctrl">
+      <label for="B">Presión media efectiva <output id="Bo"></output></label>
+      <input id="B" type="range" min="6" max="40" step="0.5" value="12">
+      <small>Cuánto "empuja" de media cada explosión. Atmosférico: 10-13 bar. Turbo: 18-25 bar. F1 actual: ~35-40 bar.</small>
+    </div>
+    <div class="presets">
+      <button data-p="6500,89,80,12">V6 3.0 atmosférico</button>
+      <button data-p="6500,86,86,22">V6 3.0 biturbo</button>
+      <button data-p="11000,80,53,37">V6 1.6 turbo de F1</button>
+      <button data-p="900,89,80,7">Ralentí</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b id="cc"></b><span>Cilindrada</span></div>
+    <div class="stat"><b id="cv_"></b><span>Potencia</span></div>
+    <div class="stat"><b id="nm"></b><span>Par motor</span></div>
+    <div class="stat"><b id="exp"></b><span>Explosiones por segundo</span></div>
+    <div class="stat" id="vpBox"><b id="vp"></b><span id="vpTxt">Velocidad media del pistón</span></div>
+    <div class="stat"><b id="g"></b><span>Aceleración máx. del pistón</span></div>
+  </div>
+  <div class="wow" id="wow"></div>
+
+  <details>
+    <summary>Las fórmulas que hay detrás</summary>
+    <ul>
+      <li>Cilindrada = 6 × (π/4) × diámetro² × carrera</li>
+      <li>Potencia = PME × cilindrada × RPM / 120 (motor de 4 tiempos: una explosión cada 2 vueltas por cilindro)</li>
+      <li>Par = PME × cilindrada / (4π)</li>
+      <li>Velocidad media del pistón = 2 × carrera × RPM / 60</li>
+      <li>Aceleración máx. ≈ r·ω²·(1 + r/L), con r = carrera/2 y biela L = 1,6 × carrera</li>
+    </ul>
+  </details>
+  <details>
+    <summary>Fuentes y simplificaciones</summary>
+    <ul>
+      <li>Heywood, <i>Internal Combustion Engine Fundamentals</i> (2.ª ed., 2018): definiciones de PME, rangos típicos y límite práctico de velocidad media del pistón (~20-25 m/s).</li>
+      <li>Reglamento técnico F1 (FIA): V6 1,6 L turbo, diámetro 80 mm. La potencia mostrada es solo del motor térmico, aproximada.</li>
+      <li>La PME real cambia con las RPM (aquí la fijas tú). Los presets son valores típicos, no de un modelo concreto.</li>
+    </ul>
+  </details>
+
+  <footer>Gratis y sin registro · <a href="https://techqualtium.github.io/">techqualtium.github.io</a></footer>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = (x, d = 0) => x.toLocaleString("es-ES", { maximumFractionDigits: d });
+let rpm = 6500, S = 80;
+
+function update() {
+  rpm = +$("rpm").value;
+  const D = +$("D").value; S = +$("S").value; const B = +$("B").value;
+  $("rpmo").textContent = fmt(rpm) + " rpm";
+  $("Do").textContent = D + " mm";
+  $("So").textContent = S + " mm";
+  $("Bo").textContent = fmt(B, 1) + " bar";
+
+  const Vd = 6 * Math.PI / 4 * (D / 1000) ** 2 * (S / 1000); // m³
+  const kW = B * 1e5 * Vd * rpm / 120 / 1000;
+  const T = B * 1e5 * Vd / (4 * Math.PI);
+  const expl = 6 * rpm / 120;
+  const vp = 2 * (S / 1000) * rpm / 60;
+  const r = S / 2000, L = 1.6 * S / 1000, w = rpm * 2 * Math.PI / 60;
+  const acc = r * w * w * (1 + r / L);
+
+  $("cc").textContent = fmt(Vd * 1e6) + " cc";
+  $("cv_").textContent = fmt(kW * 1.35962) + " CV";
+  $("nm").textContent = fmt(T) + " Nm";
+  $("exp").textContent = fmt(expl);
+  $("vp").textContent = fmt(vp, 1) + " m/s";
+  $("g").textContent = fmt(acc / 9.81) + " g";
+
+  let cls = "ok", txt = "Velocidad media del pistón: zona cómoda";
+  if (vp > 25) { cls = "bad"; txt = "Velocidad media del pistón: territorio de competición"; }
+  else if (vp > 20) { cls = "bad"; txt = "Velocidad media del pistón: al límite de un motor de calle"; }
+  $("vpBox").className = "stat " + cls; $("vpTxt").textContent = txt;
+
+  $("wow").innerHTML = `Cada pistón pasa de 0 a ${fmt(vp * Math.PI / 2 * 3.6)} km/h y vuelve a 0 <b>${fmt(rpm * 2 / 60)} veces por segundo</b>. Entre explosión y explosión pasan solo <b>${fmt(1000 / expl, 1)} ms</b>.`;
+}
+
+// ---------- Animación ----------
+const cv = $("cv"), ctx = cv.getContext("2d");
+const SLOW = 60;               // cámara lenta
+let crank = 0, last = performance.now();
+// orden de encendido 1-2-3-4-5-6, una explosión cada 120° de cigüeñal (720°/6)
+const cyl = [0, 1, 2, 3, 4, 5].map(i => ({ bank: i % 2 ? 1 : -1, slot: Math.floor(i / 2), fire: i * 120 }));
+
+function draw(now) {
+  const dt = (now - last) / 1000; last = now;
+  crank = (crank + rpm / 60 * 360 * dt / SLOW) % 720;
+  $("slow").textContent = `Cámara lenta ×${SLOW}: a ${fmt(rpm)} rpm el motor real gira ${fmt(rpm / 60, 0)} vueltas por segundo.`;
+
+  const W = cv.width, H = cv.height;
+  ctx.fillStyle = "#070a10"; ctx.fillRect(0, 0, W, H);
+  const r = 26 * (S / 80), Lr = 1.6 * 2 * r, bore = 54;
+  cyl.forEach((c, i) => {
+    const cx = 130 + c.slot * 230, cy = 300;
+    const ang = c.bank * Math.PI / 6;           // ±30°
+    const local = ((crank - c.fire) % 720 + 720) % 720; // 0 = PMS de explosión
+    const th = local * Math.PI / 180;
+    const x = r * Math.cos(th) + Math.sqrt(Lr * Lr - (r * Math.sin(th)) ** 2); // distancia cigüeñal–pistón
+    const fireNow = local < 100;
+    const ux = Math.sin(ang), uy = -Math.cos(ang);
+    const ox = cx, oy = cy;
+    ctx.save();
+    ctx.translate(ox, oy); ctx.rotate(ang);
+    // camisa
+    const top = -(Lr + r + 34);
+    ctx.fillStyle = "#1a2232"; ctx.fillRect(-bore / 2 - 6, top, bore + 12, Lr + r + 40 - 2 * r);
+    // cámara de combustión
+    const py = -x;
+    if (fireNow) {
+      const a = 1 - local / 100;
+      ctx.fillStyle = `rgba(255,${120 + 100 * a | 0},0,${.35 + .6 * a})`;
+      ctx.fillRect(-bore / 2, top, bore, py - 14 - top);
+    }
+    // pistón
+    ctx.fillStyle = "#c9d2e0"; ctx.fillRect(-bore / 2, py - 14, bore, 28);
+    // biela
+    const pinY = -r * Math.cos(th);
+    ctx.strokeStyle = "#7c8aa3"; ctx.lineWidth = 8; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(r * Math.sin(th), pinY); ctx.stroke();
+    // muñequilla
+    ctx.fillStyle = "#ffcc00"; ctx.beginPath(); ctx.arc(r * Math.sin(th), pinY, 6, 0, 7); ctx.fill();
+    ctx.restore();
+    // número
+    ctx.fillStyle = "#94a3b8"; ctx.font = "bold 26px system-ui";
+    ctx.fillText(i + 1, ox + ux * (Lr + r + 50) - 5, oy + uy * (Lr + r + 50));
+  });
+  // cigüeñales
+  [0, 1, 2].forEach(s => {
+    const cx = 130 + s * 230;
+    ctx.strokeStyle = "#3b4a63"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(cx, 300, r, 0, 7); ctx.stroke();
+    ctx.fillStyle = "#3b4a63"; ctx.beginPath(); ctx.arc(cx, 300, 8, 0, 7); ctx.fill();
+  });
+  requestAnimationFrame(draw);
+}
+document.querySelectorAll("input").forEach(el => el.addEventListener("input", update));
+document.querySelectorAll(".presets button").forEach(b => b.onclick = () => {
+  const [a, d, s, p] = b.dataset.p.split(",");
+  $("rpm").value = a; $("D").value = d; $("S").value = s; $("B").value = p; update();
+});
+update(); requestAnimationFrame(draw);
+</script>
+</body>
+</html>
