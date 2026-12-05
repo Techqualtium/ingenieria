@@ -23,6 +23,14 @@
   tr.click { cursor: pointer; } tr.click:hover td { background: #1a2030; }
   tr.cur td { color: var(--accent); font-weight: 700; }
   h3 { margin: 4px 0 10px; font-size: 1.1rem; }
+  #ficha { margin-top: 10px; background: #0e1420; border: 1px solid var(--accent); border-radius: 12px; padding: 12px 14px; }
+  #ficha h4 { margin: 0 0 6px; color: var(--accent); font-size: 1.05rem; }
+  #ficha p { margin: 0 0 8px; color: var(--text); font-size: .95rem; }
+  .eq { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .eq div { background: #0e1420; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .eq b { display: block; font-size: 1.25rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .eq span { color: var(--muted); font-size: .85rem; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 10px; }
 </style>
 </head>
 <body>
@@ -59,9 +67,21 @@
   <div class="wow" id="wow"></div>
 
   <div class="panel">
+    <h3>¿Qué puedes alimentar con esto?</h3>
+    <div class="presets tabs" id="eqTabs"><button data-m="now" class="on">Ahora mismo</button><button data-m="year">En un año</button></div>
+    <div class="eq" id="eq"></div>
+  </div>
+
+  <div class="panel">
     <h3>2. Del viento a la red: dónde se pierde la energía</h3>
     <div class="chain" id="chain"></div>
     <small style="color:var(--muted);display:block;margin-top:8px" id="chainNote"></small>
+  </div>
+
+  <div class="panel">
+    <h3>Por dentro: toca cada pieza</h3>
+    <canvas id="xray" width="720" height="440" aria-label="Interior de la góndola con sus componentes"></canvas>
+    <div id="ficha"></div>
   </div>
 
   <div class="panel">
@@ -153,6 +173,7 @@
       <li>Energía anual: distribución de Weibull (k = 1,8-2,2 según sitio) escalada a la altura del buje, disponibilidad del 97 %, sin pérdidas por estela de otras turbinas. Densidad del aire fija: 1,225 kg/m³ (nivel del mar, 15 °C).</li>
       <li>Presets de máquina: tipo NREL 2 MW clásico, turbinas comerciales de 4-5 MW y Ø 150 m, y la referencia IEA 15 MW (Gaertner et al., NREL/TP-5000-75698, 2020: Ø 240 m, buje a 150 m, punta 95 m/s).</li>
       <li>Rendimientos típicos de tren de potencia (multiplicadora 97-98 %, generador 95-98 %, electrónica 98-99 % por etapa, transformador ~99 %): Wind Energy Handbook y fichas de fabricantes. Se toman constantes; en la realidad bajan a carga parcial.</li>
+      <li>Equivalencias: consumo eléctrico de España ≈ 245 TWh/año y de la Comunidad de Madrid ≈ 28 TWh/año (Red Eléctrica, informes del sistema eléctrico, aprox.); coche eléctrico ≈ 17 kWh/100 km y ≈ 12.000 km/año (DGT/IDAE, aprox.); cargador doméstico 7,4 kW; carga de un móvil ≈ 15 Wh; bombilla LED 10 W.</li>
       <li>Hogar medio en España: ~3.500 kWh de electricidad al año (IDAE, proyecto SPAHOUSEC).</li>
     </ul>
   </details>
@@ -186,6 +207,8 @@ const DRIVES = [
 ];
 
 let site = 0;
+let eff = { ...DRIVES[0] };
+let sel = "gen", eqMode = "now";
 const S = () => SITES[site];
 
 function gamma(z) { // Lanczos
@@ -205,7 +228,7 @@ function cpHeier(l) {
 const CP0 = (() => { let m = 0; for (let l = 1; l < 15; l += 0.01) m = Math.max(m, cpHeier(l)); return m; })();
 
 function params() {
-  const d = DRIVES[+$("dt").value];
+  const d = eff;
   return {
     D: +$("D").value, R: +$("D").value / 2, P: +$("P").value * 1e6, cp: +$("cp").value, tsr: +$("tsr").value,
     vtip: +$("vtip").value, vin: +$("vin").value, vout: +$("vout").value, nb: +$("nb").value, d,
@@ -248,7 +271,7 @@ function iecClass(vm) { return vm >= 10 ? "I" : vm >= 8.5 ? "I-II" : vm >= 7.5 ?
 // --- UI ---
 SITES.forEach((s, i) => { const b = document.createElement("button"); b.textContent = s.name; b.onclick = () => setSite(i, true); $("sites").appendChild(b); });
 TURBINES.forEach(t => { const b = document.createElement("button"); b.textContent = t.name; b.onclick = () => {
-  $("D").value = t.D; $("P").value = t.P; $("h").value = t.h; $("vtip").value = t.vtip; $("dt").value = t.dt; update(); }; $("turbines").appendChild(b); });
+  $("D").value = t.D; $("P").value = t.P; $("h").value = t.h; $("vtip").value = t.vtip; $("dt").value = t.dt; eff = { ...DRIVES[t.dt] }; ficha(); update(); }; $("turbines").appendChild(b); });
 function setSite(i, setWind) {
   site = i; if (setWind) $("v10").value = S().v10;
   [...$("sites").children].forEach((b, j) => b.classList.toggle("on", j === i)); update();
@@ -321,7 +344,7 @@ function update() {
   });
 
   cur = { p, s, h, v, t, a, vr, v10: +$("v10").value };
-  drawCurve();
+  drawCurve(); equivalences();
 }
 
 // --- curva de potencia ---
@@ -360,7 +383,7 @@ const sc = $("scene"), g = sc.getContext("2d");
 let angle = 0, last = performance.now();
 const parts = Array.from({ length: 46 }, () => ({ x: Math.random(), z: Math.random() }));
 function scene(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
   if (!cur.p) return requestAnimationFrame(scene);
   const { p, s, h, t, v10 } = cur, W = sc.width, H = sc.height, gy = H - 70;
   const top = Math.max(h + p.R, 60) * 1.12, k = (gy - 20) / top, Z = z => gy - z * k;
@@ -431,11 +454,142 @@ function scene(now) {
   // estado
   g.font = "bold 22px system-ui"; g.fillStyle = t.Pe > 0 ? "#22c55e" : "#ef4444";
   g.fillText(fmtP(t.Pe) + "  ·  " + fmt(t.omega * 60 / (2 * Math.PI)) + " rpm", 16, H - 20);
+  drawXray(dt);
   requestAnimationFrame(scene);
 }
 
+$("dt").addEventListener("input", () => { eff = { ...DRIVES[+$("dt").value] }; ficha(); });
 document.querySelectorAll("input, select").forEach(el => el.addEventListener("input", update));
-$("h").value = 120; setSite(1, true);
+document.querySelectorAll("#eqTabs button").forEach(b => b.onclick = () => { eqMode = b.dataset.m;
+  document.querySelectorAll("#eqTabs button").forEach(x => x.classList.toggle("on", x === b)); update(); });
+
+// --- equivalencias ---
+const HOME_W = HOME_KWH * 1000 / 8760, EV_KWH_KM = 0.17, EV_KM_YEAR = 12000, MADRID_KWH = 28e9, SPAIN_KWH = 245e9;
+function equivalences() {
+  const { t, a } = cur; let items;
+  if (eqMode === "now") {
+    const w = t.Pe;
+    items = [
+      [fmt(w / HOME_W, 0), "hogares a la vez (consumo medio de 400 W cada uno)"],
+      [fmt(w / 7400, 0), "coches eléctricos cargando en casa (7,4 kW)"],
+      [fmt(w / 10, 0), "bombillas LED de 10 W encendidas"],
+      [fmt(w * EV_KWH_KM ** -1 / 1000, 0) + " km", "que recorre un coche eléctrico por cada hora de esta potencia"],
+    ];
+  } else {
+    const kwh = a.kwh;
+    items = [
+      [fmt(kwh / HOME_KWH, 0), "hogares españoles todo el año"],
+      [fmt(kwh / (EV_KWH_KM * EV_KM_YEAR), 0), "coches eléctricos haciendo 12.000 km al año"],
+      [fmt(kwh / EV_KWH_KM / 40075, 0), "vueltas a la Tierra en coche eléctrico"],
+      [fmt(kwh * 1000 / 15 / 1e6, 0) + " millones", "de cargas completas de móvil"],
+      [fmt(kwh / MADRID_KWH * 100, 3) + " %", "del consumo eléctrico de la Comunidad de Madrid"],
+      [fmt(Math.ceil(MADRID_KWH / Math.max(kwh, 1)), 0), "aerogeneradores como este harían falta para Madrid (y ~" + fmt(Math.ceil(SPAIN_KWH / Math.max(kwh, 1)), 0) + " para toda España)"],
+    ];
+  }
+  $("eq").innerHTML = items.map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join("")
+    + (eqMode === "now" && t.Pe === 0 ? `<div style="grid-column:1/-1"><span>Ahora no produce nada: sube el viento o mira "En un año", que tiene en cuenta todos los vientos del sitio.</span></div>` : "");
+}
+
+// --- vista interior (rayos X) ---
+const xc = $("xray"), xg = xc.getContext("2d");
+let shaftAng = 0, flow = 0;
+function layout() {
+  const direct = eff.gb === 1;
+  const C = {
+    rotor: { x: 20,  y: 110, w: 70,  h: 190, n: "Rotor y buje" },
+    shaft: { x: 95,  y: 185, w: direct ? 30 : 120, h: 40, n: "Eje lento y rodamiento" },
+    gb:    { x: 215, y: 150, w: 105, h: 110, n: "Multiplicadora" },
+    gen:   direct ? { x: 125, y: 120, w: 150, h: 170, n: "Generador (anillo de imanes)" } : { x: 345, y: 160, w: 110, h: 90, n: "Generador" },
+    rect:  { x: 480, y: 120, w: 90,  h: 70, n: "Convertidor (variador)" },
+    inv:   { x: 480, y: 220, w: 90,  h: 70, n: "Inversor" },
+    tr:    { x: 595, y: 160, w: 95,  h: 90, n: "Transformador" },
+  };
+  if (direct) delete C.gb;
+  return C;
+}
+const INFO = {
+  rotor: ["Las palas no 'empujan': son alas. El viento crea sustentación y el rotor gira. Un motor pequeño (pitch) gira cada pala sobre su eje para tirar el viento sobrante.", [["cp", "Cp máximo de las palas", 0.30, 0.52, 0.01, v => fmt(v, 2)], ["nb", "Número de palas", 2, 3, 1, v => v]]],
+  shaft: ["Eje principal de acero forjado. Aguanta el peso del rotor (decenas de toneladas) y todo el par. Gira lento: 5-15 rpm.", []],
+  gb: ["Engranajes planetarios que multiplican la velocidad ~100 veces para que el generador gire rápido. Es la pieza que más se avería y la que más calor genera.", [["gb", "Rendimiento de la multiplicadora", 0.90, 0.995, 0.005, v => fmt(v * 100, 1) + " %"]]],
+  gen: ["Convierte el giro en electricidad por inducción (ley de Faraday). La frecuencia sale variable porque sigue al viento, así que no se puede enchufar directa a la red.", [["gen", "Rendimiento del generador", 0.90, 0.99, 0.005, v => fmt(v * 100, 1) + " %"]]],
+  rect: ["Electrónica de potencia (IGBT) que convierte la alterna 'salvaje' del generador en continua. También controla el par del generador, y con él la velocidad del rotor.", [["rect", "Rendimiento del convertidor", 0.95, 0.998, 0.001, v => fmt(v * 100, 1) + " %"]]],
+  inv: ["Vuelve a crear corriente alterna, pero a 50 Hz exactos y sincronizada con la red. Además puede dar o absorber energía reactiva para sostener la tensión de la red.", [["inv", "Rendimiento del inversor", 0.95, 0.998, 0.001, v => fmt(v * 100, 1) + " %"]]],
+  tr: ["Sube la tensión de ~690 V a 20-66 kV. A más tensión, menos corriente para la misma potencia, y menos pérdidas en los cables (P = I²·R).", [["tr", "Rendimiento del transformador", 0.97, 0.997, 0.001, v => fmt(v * 100, 1) + " %"]]],
+};
+function ficha() {
+  const C = layout(); if (!C[sel]) sel = "gen";
+  const [txt, ctrls] = INFO[sel];
+  $("ficha").innerHTML = `<h4>${C[sel].n}</h4><p>${txt}</p>` + ctrls.map(([k, n, mn, mx, st]) => {
+    const val = k in eff ? eff[k] : +$(k).value;
+    return `<div class="ctrl"><label>${n} <output id="f_${k}o"></output></label><input type="range" id="f_${k}" min="${mn}" max="${mx}" step="${st}" value="${val}"></div>`; }).join("")
+    + (sel === "gb" || sel === "gen" ? `<div class="ctrl"><label>Tipo de tren de potencia</label><select id="f_dt">${$("dt").innerHTML}</select></div>` : "");
+  ctrls.forEach(([k, , , , , f]) => {
+    const el = $("f_" + k), o = $("f_" + k + "o"); o.textContent = f(+el.value);
+    el.oninput = () => { if (k in eff) eff[k] = +el.value; else $(k).value = el.value; o.textContent = f(+el.value); update(); };
+  });
+  if ($("f_dt")) { $("f_dt").value = $("dt").value; $("f_dt").oninput = () => { $("dt").value = $("f_dt").value; eff = { ...DRIVES[+$("dt").value] }; ficha(); update(); }; }
+}
+xc.addEventListener("click", e => {
+  const r = xc.getBoundingClientRect(), x = (e.clientX - r.left) * xc.width / r.width, y = (e.clientY - r.top) * xc.height / r.height;
+  const C = layout();
+  for (const k of ["rect", "inv", "tr", "gen", "gb", "shaft", "rotor"]) { const c = C[k]; if (c && x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h) { sel = k; ficha(); return; } }
+});
+function gear(x, y, r, teeth, a, col) {
+  xg.fillStyle = col; xg.beginPath();
+  for (let i = 0; i < teeth * 2; i++) { const rr = i % 2 ? r : r * 0.82, an = a + i * Math.PI / teeth; xg.lineTo(x + rr * Math.cos(an), y + rr * Math.sin(an)); }
+  xg.closePath(); xg.fill(); xg.fillStyle = "#0b0f17"; xg.beginPath(); xg.arc(x, y, r * 0.25, 0, 7); xg.fill();
+}
+function drawXray(dt) {
+  if (!cur.p) return;
+  const { t, p } = cur, C = layout(), W = xc.width, H = xc.height, direct = eff.gb === 1;
+  const ratio = direct ? 1 : eff.genRpm / ((p.vtip / p.R) * 60 / (2 * Math.PI));
+  shaftAng += Math.min(t.omega, 3) * dt; flow = (flow + dt * (0.2 + 1.5 * t.Pe / p.P)) % 1;
+  xg.fillStyle = "#070a10"; xg.fillRect(0, 0, W, H);
+  // carcasa transparente
+  xg.strokeStyle = "rgba(148,163,184,.6)"; xg.setLineDash([8, 6]); xg.lineWidth = 2;
+  xg.beginPath(); xg.roundRect(85, 90, 620, 230, 30); xg.stroke(); xg.setLineDash([]);
+  xg.fillStyle = "rgba(148,163,184,.06)"; xg.fill();
+  xg.fillStyle = "rgba(148,163,184,.25)"; xg.fillRect(360, 320, 60, 120); // torre
+  xg.fillStyle = "#94a3b8"; xg.font = "15px system-ui"; xg.fillText("góndola (carcasa transparente)", 470, 112); xg.fillText("torre", 372, 430);
+  // flujo de energía
+  const path = [[55, 205], [C.gb ? 270 : 200, 205], [C.gen.x + C.gen.w / 2, 205], [525, 155], [525, 255], [642, 205], [715, 205]];
+  xg.strokeStyle = "rgba(255,204,0,.25)"; xg.lineWidth = 4; xg.beginPath(); path.forEach(([x, y], i) => i ? xg.lineTo(x, y) : xg.moveTo(x, y)); xg.stroke();
+  if (t.Pe > 0) { xg.fillStyle = "#ffcc00"; for (let j = 0; j < 6; j++) { const u = (((flow + j / 6) % 1) + 1) % 1, seg = u * (path.length - 1), i = Math.floor(seg), f = seg - i;
+    const [x1, y1] = path[i], [x2, y2] = path[i + 1]; xg.beginPath(); xg.arc(x1 + (x2 - x1) * f, y1 + (y2 - y1) * f, 5, 0, 7); xg.fill(); } }
+  // componentes
+  const box = (k, col) => { const c = C[k]; if (!c) return; xg.fillStyle = col; xg.globalAlpha = sel === k ? 0.55 : 0.28; xg.beginPath(); xg.roundRect(c.x, c.y, c.w, c.h, 10); xg.fill(); xg.globalAlpha = 1;
+    xg.strokeStyle = sel === k ? "#ffcc00" : col; xg.lineWidth = sel === k ? 3 : 1.5; xg.stroke(); };
+  // rotor: buje + palas vistas de lado
+  box("rotor", "#a78bfa");
+  xg.save(); xg.translate(55, 205); xg.fillStyle = "#e2e8f0";
+  for (let b = 0; b < p.nb; b++) { const an = shaftAng + b * 2 * Math.PI / p.nb, y = Math.cos(an) * 95, wdt = 6 + Math.abs(Math.sin(an)) * 8; xg.fillRect(-wdt / 2, Math.min(0, y), wdt, Math.abs(y)); }
+  xg.beginPath(); xg.arc(0, 0, 22, 0, 7); xg.fill(); xg.restore();
+  box("shaft", "#64748b"); xg.fillStyle = "#cbd5e1"; xg.fillRect(C.shaft.x, 198, C.shaft.w, 14);
+  if (C.gb) { box("gb", "#f59e0b"); gear(250, 205, 30, 18, shaftAng, "#fbbf24"); gear(293, 185, 15, 9, -shaftAng * ratio / 4, "#fde68a"); gear(293, 228, 12, 8, -shaftAng * ratio / 4, "#fde68a");
+    xg.fillStyle = "#cbd5e1"; xg.fillRect(320, 200, 25, 10); }
+  box("gen", "#38bdf8");
+  { const c = C.gen, cx = c.x + c.w / 2, cy = 205, r = Math.min(c.w, c.h) / 2 - 10; xg.strokeStyle = "#7dd3fc"; xg.lineWidth = 3; xg.beginPath(); xg.arc(cx, cy, r, 0, 7); xg.stroke();
+    const poles = direct ? 24 : 4; for (let i = 0; i < poles; i++) { const an = shaftAng * (direct ? 1 : Math.min(ratio, 40)) + i * 2 * Math.PI / poles; xg.fillStyle = i % 2 ? "#ef4444" : "#3b82f6";
+      xg.beginPath(); xg.arc(cx + (r - 9) * Math.cos(an), cy + (r - 9) * Math.sin(an), direct ? 5 : 9, 0, 7); xg.fill(); } }
+  box("rect", "#22c55e"); box("inv", "#22c55e"); box("tr", "#f472b6");
+  xg.strokeStyle = "#86efac"; xg.lineWidth = 2;
+  [[C.rect, "≈→="], [C.inv, "=→≈"]].forEach(([c, s]) => { xg.fillStyle = "#dcfce7"; xg.font = "bold 22px system-ui"; xg.fillText(s, c.x + 18, c.y + 42); });
+  xg.strokeStyle = "#f9a8d4"; for (let i = 0; i < 4; i++) { xg.beginPath(); xg.arc(C.tr.x + 30, C.tr.y + 25 + i * 13, 7, -Math.PI / 2, Math.PI / 2); xg.stroke(); xg.beginPath(); xg.arc(C.tr.x + 62, C.tr.y + 25 + i * 13, 7, Math.PI / 2, Math.PI * 1.5); xg.stroke(); }
+  // etiquetas con flecha
+  const rpm = t.omega * 60 / (2 * Math.PI);
+  const lab = {
+    rotor: [20, 40, `${fmt(rpm)} rpm`], shaft: [95, 360, `par ${fmt(t.Pcap / Math.max(t.omega, 1e-6) / 1000 || 0, 0)} kN·m`],
+    gb: [200, 380, `1:${fmt(ratio, 0)}`], gen: [330, 60, `${fmt(rpm * ratio, 0)} rpm · ${fmtP(t.Pcap * eff.gb * eff.gen)}`],
+    rect: [470, 40, `CA→CC ${fmt(eff.rect * 100, 1)} %`], inv: [480, 380, `CC→CA 50 Hz ${fmt(eff.inv * 100, 1)} %`], tr: [600, 60, `690 V → 30 kV`],
+  };
+  xg.font = "bold 15px system-ui";
+  for (const k in lab) { const c = C[k]; if (!c) continue; const [lx, ly, extra] = lab[k];
+    xg.strokeStyle = sel === k ? "#ffcc00" : "#94a3b8"; xg.lineWidth = 1.5; xg.beginPath(); xg.moveTo(lx + 40, ly + (ly < c.y ? 8 : -24)); xg.lineTo(c.x + c.w / 2, ly < c.y ? c.y : c.y + c.h); xg.stroke();
+    xg.fillStyle = sel === k ? "#ffcc00" : "#e8edf5"; xg.fillText(c.n, lx, ly - (ly < c.y ? 10 : 18)); xg.fillStyle = "#94a3b8"; xg.font = "14px system-ui"; xg.fillText(extra, lx, ly + (ly < c.y ? 6 : -2)); xg.font = "bold 15px system-ui"; }
+  xg.fillStyle = "#ffcc00"; xg.font = "bold 16px system-ui"; xg.fillText("→ red " + fmtP(t.Pe), 600, 300);
+}
+
+$("h").value = 120; setSite(1, true); ficha();
 requestAnimationFrame(scene);
 </script>
 </body>
