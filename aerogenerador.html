@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulador de aerogenerador · Techqualtium</title>
+<meta name="description" content="Simulador realista de aerogenerador: rotor, límite de Betz, multiplicadora, generador, convertidor e inversor, perfil de viento según el terreno, curva de potencia y energía anual.">
+<meta name="theme-color" content="#0b0f17">
+<link rel="stylesheet" href="sim.css">
+<style>
+  select { width: 100%; background: #0e1420; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: 1rem; }
+  .presets button.on { border-color: var(--accent); color: var(--accent); }
+  .chain { display: grid; gap: 6px; }
+  .row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: .92rem; }
+  .row .bar { grid-column: 1 / -1; height: 10px; border-radius: 6px; background: #0e1420; overflow: hidden; }
+  .row .bar i { display: block; height: 100%; border-radius: 6px; }
+  .row b { font-variant-numeric: tabular-nums; }
+  .row .loss { color: var(--bad); font-size: .8rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 6px; text-align: right; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 600; }
+  tr.click { cursor: pointer; } tr.click:hover td { background: #1a2030; }
+  tr.cur td { color: var(--accent); font-weight: 700; }
+  h3 { margin: 4px 0 10px; font-size: 1.1rem; }
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><a href="./">← Simuladores</a><a href="https://techqualtium.github.io/">Techqualtium</a></div>
+  <h1>🌬️ Simulador de aerogenerador</h1>
+  <p class="lead">Del viento al enchufe: rotor, multiplicadora, generador, convertidor e inversor. Cambia el sitio y la altura y mira cuánto cambia la energía.</p>
+
+  <canvas id="scene" width="720" height="640" aria-label="Dibujo animado del aerogenerador y el perfil de viento"></canvas>
+
+  <div class="panel">
+    <h3>1. ¿Dónde la pones?</h3>
+    <div class="presets" id="sites"></div>
+    <div class="ctrl">
+      <label for="h">Altura del buje (centro del rotor) <output id="ho"></output></label>
+      <input id="h" type="range" min="10" max="200" step="1" value="120">
+      <small id="hNote">Cuanto más alto, menos frena el suelo al viento.</small>
+    </div>
+    <div class="ctrl">
+      <label for="v10">Viento ahora mismo a 10 m <output id="v10o"></output></label>
+      <input id="v10" type="range" min="0" max="30" step="0.5" value="6">
+      <small>Lo que mide una estación meteorológica normal. Arriba, en el buje, sopla más.</small>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat" id="pBox"><b id="pOut"></b><span>Potencia que llega a la red</span></div>
+    <div class="stat"><b id="vHub"></b><span>Viento en el buje</span></div>
+    <div class="stat"><b id="rpm"></b><span>Giro del rotor</span></div>
+    <div class="stat"><b id="tip"></b><span>Velocidad en la punta de la pala</span></div>
+    <div class="stat"><b id="aep"></b><span>Energía al año en este sitio</span></div>
+    <div class="stat"><b id="homes"></b><span>Hogares abastecidos (aprox.)</span></div>
+  </div>
+  <div class="wow" id="wow"></div>
+
+  <div class="panel">
+    <h3>2. Del viento a la red: dónde se pierde la energía</h3>
+    <div class="chain" id="chain"></div>
+    <small style="color:var(--muted);display:block;margin-top:8px" id="chainNote"></small>
+  </div>
+
+  <div class="panel">
+    <h3>3. Curva de potencia</h3>
+    <canvas id="curve" width="720" height="420" aria-label="Curva de potencia y distribución de viento"></canvas>
+    <small style="color:var(--muted);display:block;margin-top:6px">Amarillo: potencia según el viento en el buje. Azul: cuántas horas al año sopla cada viento en este sitio (Weibull). La energía anual sale de multiplicar las dos.</small>
+  </div>
+
+  <div class="panel">
+    <h3>4. Compara sitios y alturas</h3>
+    <table id="tSites"></table>
+    <p style="margin:14px 0 6px;color:var(--muted)" id="tHTitle"></p>
+    <table id="tHeights"></table>
+    <small style="color:var(--muted);display:block;margin-top:8px">Toca una fila para probarla. FC = factor de capacidad (energía real ÷ la que daría a tope las 8.760 h del año).</small>
+  </div>
+
+  <div class="panel">
+    <h3>5. La máquina</h3>
+    <div class="presets" id="turbines"></div>
+    <div class="ctrl">
+      <label for="D">Diámetro del rotor <output id="Do"></output></label>
+      <input id="D" type="range" min="10" max="250" step="1" value="150">
+      <small>Duplicar el diámetro = cuatro veces más área barrida = cuatro veces más potencia.</small>
+    </div>
+    <div class="ctrl">
+      <label for="P">Potencia nominal del generador <output id="Po"></output></label>
+      <input id="P" type="range" min="0.1" max="15" step="0.1" value="4.5">
+    </div>
+    <div class="ctrl">
+      <label for="dt">Tren de potencia</label>
+      <select id="dt">
+        <option value="0">Multiplicadora + generador doblemente alimentado (DFIG)</option>
+        <option value="1">Multiplicadora + imanes permanentes + convertidor total</option>
+        <option value="2">Accionamiento directo, sin multiplicadora (imanes permanentes)</option>
+      </select>
+    </div>
+    <details>
+      <summary>Ajustes avanzados</summary>
+      <div class="ctrl">
+        <label for="cp">Cp máximo de las palas <output id="cpo"></output></label>
+        <input id="cp" type="range" min="0.30" max="0.52" step="0.01" value="0.48">
+        <small>Qué parte del viento captura el rotor. El límite teórico (Betz) es 0,593. Las mejores palas actuales rondan 0,48-0,50.</small>
+      </div>
+      <div class="ctrl">
+        <label for="tsr">TSR de diseño (λ) <output id="tsro"></output></label>
+        <input id="tsr" type="range" min="4" max="11" step="0.1" value="8">
+        <small>Relación entre la velocidad de la punta y la del viento. Las tripalas grandes trabajan a λ ≈ 7-9.</small>
+      </div>
+      <div class="ctrl">
+        <label for="vtip">Velocidad máxima de punta <output id="vtipo"></output></label>
+        <input id="vtip" type="range" min="50" max="110" step="1" value="85">
+        <small>Se limita por ruido y erosión del borde de ataque. En tierra ~80-90 m/s; en el mar se permite más.</small>
+      </div>
+      <div class="ctrl">
+        <label for="vin">Viento de arranque <output id="vino"></output></label>
+        <input id="vin" type="range" min="2" max="5" step="0.5" value="3">
+      </div>
+      <div class="ctrl">
+        <label for="vout">Viento de corte (se para por seguridad) <output id="vouto"></output></label>
+        <input id="vout" type="range" min="15" max="30" step="1" value="25">
+      </div>
+      <div class="ctrl">
+        <label for="nb">Número de palas <output id="nbo"></output></label>
+        <input id="nb" type="range" min="2" max="3" step="1" value="3">
+        <small>Solo cambia el dibujo y el Cp: con 2 palas se pierde ~2-3 % (y vibra más).</small>
+      </div>
+    </details>
+  </div>
+
+  <details>
+    <summary>Cómo funciona, paso a paso</summary>
+    <ul>
+      <li><b>Viento:</b> la potencia que trae el aire es ½·ρ·A·v³. Si el viento se duplica, la potencia se multiplica por 8.</li>
+      <li><b>Betz:</b> ninguna turbina puede sacar más del 59,3 % (16/27): si frenase el aire del todo, se quedaría parado y no entraría más.</li>
+      <li><b>Rotor:</b> las palas captan una fracción Cp, que depende de λ (velocidad de punta ÷ viento). Con poco viento el control mantiene λ óptimo; cuando la punta llega a su máximo, λ baja; y a partir del viento nominal las palas giran (pitch) para tirar el viento sobrante.</li>
+      <li><b>Multiplicadora:</b> el rotor gira a 5-15 rpm, pero un generador convencional quiere ~1.500 rpm. Engranajes de ~1:100. Los de accionamiento directo se la ahorran con un generador enorme de muchos polos.</li>
+      <li><b>Generador:</b> convierte el giro en corriente alterna, pero de frecuencia variable (sigue al viento).</li>
+      <li><b>Convertidor (rectificador) + inversor:</b> la pasa a continua y luego la vuelve a hacer alterna a 50 Hz exactos, sincronizada con la red. En el DFIG solo pasa por aquí ~30 % de la potencia, por eso pierde menos.</li>
+      <li><b>Transformador:</b> sube la tensión (de ~690 V a 20-66 kV) para mandarla lejos con menos pérdidas.</li>
+    </ul>
+  </details>
+  <details>
+    <summary>Fuentes y simplificaciones</summary>
+    <ul>
+      <li>Betz, A. (1920). Límite de 16/27. Burton, Jenkins, Sharpe y Bossanyi, <i>Wind Energy Handbook</i>, Wiley (2.ª ed.): regiones de control, λ, pitch.</li>
+      <li>Curva Cp(λ, β) genérica de Heier, S., <i>Grid Integration of Wind Energy Conversion Systems</i> (Wiley), escalada al Cp máximo y λ de diseño elegidos.</li>
+      <li>IEC 61400-1 (ed. 4, 2019): clases de viento I/II/III por velocidad media en el buje (10 / 8,5 / 7,5 m/s) y perfil vertical. IEC 61400-12-1: método de curva de potencia y energía anual con distribución de viento.</li>
+      <li>Perfil logarítmico v(z) = v₁₀·ln(z/z₀)/ln(10/z₀), con rugosidad z₀ según el Atlas Eólico Europeo (Troen y Petersen, Risø, 1989): mar 0,0002 m; campo abierto 0,03 m; colina con matorral 0,1 m; bosque/ciudad ~1 m. Sin altura de desplazamiento ni efecto de aceleración de la ladera (lo metemos en el viento medio del sitio).</li>
+      <li>Energía anual: distribución de Weibull (k = 1,8-2,2 según sitio) escalada a la altura del buje, disponibilidad del 97 %, sin pérdidas por estela de otras turbinas. Densidad del aire fija: 1,225 kg/m³ (nivel del mar, 15 °C).</li>
+      <li>Presets de máquina: tipo NREL 2 MW clásico, turbinas comerciales de 4-5 MW y Ø 150 m, y la referencia IEA 15 MW (Gaertner et al., NREL/TP-5000-75698, 2020: Ø 240 m, buje a 150 m, punta 95 m/s).</li>
+      <li>Rendimientos típicos de tren de potencia (multiplicadora 97-98 %, generador 95-98 %, electrónica 98-99 % por etapa, transformador ~99 %): Wind Energy Handbook y fichas de fabricantes. Se toman constantes; en la realidad bajan a carga parcial.</li>
+      <li>Hogar medio en España: ~3.500 kWh de electricidad al año (IDAE, proyecto SPAHOUSEC).</li>
+    </ul>
+  </details>
+
+  <footer>Gratis y sin registro · <a href="https://techqualtium.github.io/">techqualtium.github.io</a></footer>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = (x, d = 1) => x.toLocaleString("es-ES", { maximumFractionDigits: d, minimumFractionDigits: 0 });
+const fmtP = w => w >= 1e9 ? fmt(w / 1e9, 2) + " GW" : w >= 1e6 ? fmt(w / 1e6, w >= 1e7 ? 1 : 2) + " MW" : w >= 1e3 ? fmt(w / 1e3, w >= 1e4 ? 0 : 1) + " kW" : fmt(w, 0) + " W";
+const fmtE = kwh => kwh >= 1e6 ? fmt(kwh / 1e6, 1) + " GWh" : kwh >= 1e3 ? fmt(kwh / 1e3, 0) + " MWh" : fmt(kwh, 0) + " kWh";
+const RHO = 1.225, HOME_KWH = 3500, AVAIL = 0.97;
+
+const SITES = [
+  { id: "mar",    name: "🌊 Mar abierto",          z0: 0.0002, v10: 8.0, k: 2.2, ground: "sea" },
+  { id: "llanura",name: "🌾 Llanura abierta",      z0: 0.03,   v10: 5.0, k: 2.0, ground: "plain" },
+  { id: "colina", name: "⛰️ Cresta de colina",     z0: 0.1,    v10: 6.0, k: 2.0, ground: "hill" },
+  { id: "bosque", name: "🌲 Bosque / afueras",     z0: 1.0,    v10: 2.8, k: 1.8, ground: "forest" },
+];
+const TURBINES = [
+  { name: "Clásica 2 MW · Ø 90 m",  D: 90,  P: 2.0, h: 80,  vtip: 80, dt: 0 },
+  { name: "Moderna 4,5 MW · Ø 150 m", D: 150, P: 4.5, h: 120, vtip: 85, dt: 1 },
+  { name: "Marina 15 MW · Ø 240 m", D: 240, P: 15,  h: 150, vtip: 95, dt: 2 },
+];
+// rendimientos: multiplicadora, generador, convertidor lado generador (rectificador), inversor lado red, transformador
+const DRIVES = [
+  { gb: 0.975, gen: 0.975, rect: 0.995, inv: 0.995, tr: 0.99, genRpm: 1500, note: "DFIG: el rotor del generador va conectado a un convertidor pequeño (~30 % de la potencia); el resto sale directo a la red. Por eso la electrónica pierde poco." },
+  { gb: 0.975, gen: 0.98,  rect: 0.985, inv: 0.985, tr: 0.99, genRpm: 400,  note: "Convertidor total: toda la potencia pasa por el rectificador y el inversor. Pierde algo más pero controla mejor la red. Multiplicadora de velocidad media (~400 rpm en el generador)." },
+  { gb: 1.0,   gen: 0.955, rect: 0.985, inv: 0.985, tr: 0.99, genRpm: 0,    note: "Sin multiplicadora: el generador gira igual de lento que las palas, así que necesita muchísimos polos e imanes (pesa cientos de toneladas). Menos averías, más cobre." },
+];
+
+let site = 0;
+const S = () => SITES[site];
+
+function gamma(z) { // Lanczos
+  const g = 7, c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  if (z < 0.5) return Math.PI / (Math.sin(Math.PI * z) * gamma(1 - z));
+  z -= 1; let x = c[0]; for (let i = 1; i < 9; i++) x += c[i] / (z + i);
+  const t = z + g + 0.5; return Math.sqrt(2 * Math.PI) * Math.pow(t, z + 0.5) * Math.exp(-t) * x;
+}
+const logFactor = (z, z0) => Math.log(Math.max(z, z0 * 1.5) / z0) / Math.log(10 / z0);
+
+// Cp(λ) genérica de Heier con β = 0, máximo ≈ 0,48 en λ ≈ 8,1
+function cpHeier(l) {
+  if (l <= 0.5) return 0;
+  const li = 1 / (1 / l - 0.035);
+  return Math.max(0, 0.5176 * (116 / li - 5) * Math.exp(-21 / li) + 0.0068 * l);
+}
+const CP0 = (() => { let m = 0; for (let l = 1; l < 15; l += 0.01) m = Math.max(m, cpHeier(l)); return m; })();
+
+function params() {
+  const d = DRIVES[+$("dt").value];
+  return {
+    D: +$("D").value, R: +$("D").value / 2, P: +$("P").value * 1e6, cp: +$("cp").value, tsr: +$("tsr").value,
+    vtip: +$("vtip").value, vin: +$("vin").value, vout: +$("vout").value, nb: +$("nb").value, d,
+    eta: d.gb * d.gen * d.rect * d.inv * d.tr,
+  };
+}
+
+// Estado de la turbina para un viento v en el buje
+function turbine(v, p) {
+  const A = Math.PI * p.R * p.R, Pw = 0.5 * RHO * A * v ** 3;
+  const out = { Pw, Pbetz: Pw * 16 / 27, Pcap: 0, Pe: 0, omega: 0, lambda: 0, cp: 0, pitch: false, state: "stop" };
+  if (v < p.vin) { out.state = v > 1 ? "low" : "calm"; out.omega = v > 1 ? 0.15 * p.vtip / p.R * v / p.vin : 0; return out; }
+  if (v >= p.vout) { out.state = "cutout"; return out; }
+  const wMax = p.vtip / p.R, wMin = 0.3 * wMax;
+  const w = Math.min(Math.max(p.tsr * v / p.R, wMin), wMax);
+  const l = w * p.R / v;
+  const cpScale = p.cp / CP0 * (p.nb === 2 ? 0.975 : 1);
+  const cp = Math.min(cpHeier(l * 8.1 / p.tsr) * cpScale, 16 / 27);
+  const Pmax = p.P / p.eta;
+  let Pcap = cp * Pw;
+  if (Pcap >= Pmax) { Pcap = Pmax; out.pitch = true; }
+  Object.assign(out, { omega: w, lambda: l, cp: Pcap / Pw, Pcap, Pe: Pcap * p.eta, state: out.pitch ? "rated" : "run" });
+  return out;
+}
+
+function weibullC(vmean, k) { return vmean / gamma(1 + 1 / k); }
+function annual(siteObj, h, p) {
+  const vm = siteObj.v10 * logFactor(h, siteObj.z0), k = siteObj.k, c = weibullC(vm, k);
+  let E = 0; const dv = 0.1;
+  for (let v = dv / 2; v < 35; v += dv) {
+    const f = (k / c) * (v / c) ** (k - 1) * Math.exp(-((v / c) ** k));
+    E += turbine(v, p).Pe * f * dv;
+  }
+  const kwh = E * 8760 * AVAIL / 1000;
+  return { vm, c, k, kwh, cf: kwh / (p.P / 1000 * 8760), homes: kwh / HOME_KWH };
+}
+function ratedWind(p) { for (let v = p.vin; v < p.vout; v += 0.05) if (turbine(v, p).pitch) return v; return null; }
+function iecClass(vm) { return vm >= 10 ? "I" : vm >= 8.5 ? "I-II" : vm >= 7.5 ? "II-III" : vm >= 6 ? "III-IV" : "por debajo de IV"; }
+
+// --- UI ---
+SITES.forEach((s, i) => { const b = document.createElement("button"); b.textContent = s.name; b.onclick = () => setSite(i, true); $("sites").appendChild(b); });
+TURBINES.forEach(t => { const b = document.createElement("button"); b.textContent = t.name; b.onclick = () => {
+  $("D").value = t.D; $("P").value = t.P; $("h").value = t.h; $("vtip").value = t.vtip; $("dt").value = t.dt; update(); }; $("turbines").appendChild(b); });
+function setSite(i, setWind) {
+  site = i; if (setWind) $("v10").value = S().v10;
+  [...$("sites").children].forEach((b, j) => b.classList.toggle("on", j === i)); update();
+}
+
+let st = {}, cur = {};
+function update() {
+  const p = params(), s = S();
+  let h = +$("h").value;
+  const minH = p.R + 8;
+  $("hNote").textContent = h < minH ? `⚠️ Con este rotor las palas rozarían el suelo: el buje necesita al menos ${fmt(minH, 0)} m. Calculamos con ${fmt(minH, 0)} m.` : "Cuanto más alto, menos frena el suelo al viento.";
+  h = Math.max(h, minH);
+  $("ho").textContent = fmt(+$("h").value, 0) + " m";
+  $("v10o").textContent = fmt(+$("v10").value) + " m/s · " + fmt(+$("v10").value * 3.6, 0) + " km/h";
+  $("Do").textContent = fmt(p.D, 0) + " m · " + fmt(Math.PI * p.R * p.R / 1e4, 2) + " ha barridas";
+  $("Po").textContent = fmtP(p.P);
+  $("cpo").textContent = fmt(p.cp, 2); $("tsro").textContent = fmt(p.tsr);
+  $("vtipo").textContent = fmt(p.vtip, 0) + " m/s · " + fmt(p.vtip * 3.6, 0) + " km/h";
+  $("vino").textContent = fmt(p.vin) + " m/s"; $("vouto").textContent = fmt(p.vout, 0) + " m/s"; $("nbo").textContent = p.nb;
+
+  const fH = logFactor(h, s.z0), v = +$("v10").value * fH, t = turbine(v, p), a = annual(s, h, p), vr = ratedWind(p);
+  const rpm = t.omega * 60 / (2 * Math.PI);
+  $("pOut").textContent = fmtP(t.Pe);
+  $("pBox").className = "stat " + (t.Pe > 0 ? "ok" : "bad");
+  $("vHub").textContent = fmt(v) + " m/s";
+  $("rpm").textContent = fmt(rpm) + " rpm";
+  $("tip").textContent = fmt(t.omega * p.R * 3.6, 0) + " km/h";
+  $("aep").textContent = fmtE(a.kwh);
+  $("homes").textContent = "≈ " + fmt(a.homes, 0);
+
+  const vTop = +$("v10").value * logFactor(h + p.R, s.z0), vBot = +$("v10").value * logFactor(h - p.R, s.z0);
+  const msgs = {
+    calm: "Calma total: el rotor está parado.",
+    low: `Viento por debajo del de arranque (${fmt(p.vin)} m/s): las palas giran despacio, pero no compensa conectar el generador.`,
+    run: `Zona de "carga parcial": el control busca el λ óptimo para exprimir el viento. Cp = ${fmt(t.cp, 3)} (Betz permite 0,593).`,
+    rated: `A tope: las palas giran sobre su eje (pitch) y tiran el viento sobrante para no pasar de ${fmtP(p.P)}. La potencia nominal se alcanza con ${vr ? fmt(vr) : "–"} m/s en el buje.`,
+    cutout: `Por encima de ${fmt(p.vout, 0)} m/s se para por seguridad: palas en bandera y freno. No produce nada.`,
+  };
+  const torque = t.omega > 0 && t.Pcap > 0 ? t.Pcap / t.omega : 0;
+  $("wow").innerHTML = msgs[t.state] + (torque ? ` El eje principal aguanta un par de <b>${fmt(torque / 1000, 0)} kN·m</b>, como ${fmt(torque / 9.81 / 1000, 0)} toneladas colgadas de una palanca de 1 m.` : "")
+    + `<br>Viento en la punta de arriba: ${fmt(vTop)} m/s; en la de abajo: ${fmt(vBot)} m/s. Media anual en el buje: ${fmt(a.vm)} m/s (clase IEC ${iecClass(a.vm)}), factor de capacidad ${fmt(a.cf * 100, 0)} %.`;
+
+  // cadena de pérdidas
+  const d = p.d, steps = [];
+  const Pw = t.Pw, ref = Math.max(Pw, 1);
+  steps.push(["Viento que atraviesa el rotor", Pw, "#38bdf8"]);
+  steps.push(["Máximo teórico (límite de Betz, 59,3 %)", t.Pbetz, "#64748b"]);
+  let x = t.Pcap;
+  steps.push([`Rotor: lo que captan las palas${t.pitch ? " (recortado por pitch)" : ""}`, x, "#a78bfa"]);
+  if (d.gb < 1) { steps.push(["Multiplicadora (engranajes)", x * d.gb, "#f59e0b", x * (1 - d.gb)]); x *= d.gb; }
+  steps.push(["Generador", x * d.gen, "#f59e0b", x * (1 - d.gen)]); x *= d.gen;
+  steps.push(["Convertidor (rectificador CA→CC)", x * d.rect, "#f59e0b", x * (1 - d.rect)]); x *= d.rect;
+  steps.push(["Inversor (CC→CA a 50 Hz)", x * d.inv, "#f59e0b", x * (1 - d.inv)]); x *= d.inv;
+  steps.push(["Transformador → a la red", x * d.tr, "#22c55e", x * (1 - d.tr)]); x *= d.tr;
+  $("chain").innerHTML = steps.map(([n, w, c, loss]) => `<div class="row"><span>${n}${loss ? ` <span class="loss">−${fmtP(loss)}</span>` : ""}</span><b>${fmtP(w)} · ${fmt(w / ref * 100, 1)} %</b><div class="bar"><i style="width:${Math.min(100, w / ref * 100)}%;background:${c}"></i></div></div>`).join("");
+  const genRpm = d.genRpm ? d.genRpm : (p.vtip / p.R) * 60 / (2 * Math.PI);
+  const ratio = d.genRpm ? d.genRpm / ((p.vtip / p.R) * 60 / (2 * Math.PI)) : 1;
+  $("chainNote").textContent = d.note + ` Relación de transmisión: 1:${fmt(ratio, 0)} → el generador gira a ${fmt(rpm * ratio, 0)} rpm ahora (${fmt(genRpm, 0)} rpm a tope). Rendimiento eléctrico total: ${fmt(p.eta * 100, 1)} %.`;
+
+  // tablas
+  const hs = [40, 80, 120, 160, 200];
+  $("tSites").innerHTML = `<tr><th>Sitio (buje a ${fmt(h, 0)} m)</th><th>Viento medio</th><th>Energía/año</th><th>FC</th><th>Hogares</th></tr>` +
+    SITES.map((ss, i) => { const r = annual(ss, h, p); return `<tr class="click${i === site ? " cur" : ""}" data-s="${i}"><td>${ss.name}</td><td>${fmt(r.vm)} m/s</td><td>${fmtE(r.kwh)}</td><td>${fmt(r.cf * 100, 0)} %</td><td>${fmt(r.homes, 0)}</td></tr>`; }).join("");
+  $("tHTitle").textContent = `Misma máquina en ${s.name.replace(/^\S+ /, "").toLowerCase()} a distintas alturas:`;
+  $("tHeights").innerHTML = `<tr><th>Altura del buje</th><th>Viento medio</th><th>Energía/año</th><th>FC</th><th>Hogares</th></tr>` +
+    hs.map(hh => { if (hh < minH) return `<tr><td>${hh} m</td><td colspan="4" style="color:var(--muted)">las palas tocarían el suelo</td></tr>`;
+      const r = annual(s, hh, p); return `<tr class="click${Math.abs(hh - h) < 1 ? " cur" : ""}" data-h="${hh}"><td>${hh} m</td><td>${fmt(r.vm)} m/s</td><td>${fmtE(r.kwh)}</td><td>${fmt(r.cf * 100, 0)} %</td><td>${fmt(r.homes, 0)}</td></tr>`; }).join("");
+  document.querySelectorAll("tr.click").forEach(tr => tr.onclick = () => {
+    if (tr.dataset.s) setSite(+tr.dataset.s, true); else { $("h").value = tr.dataset.h; update(); }
+  });
+
+  cur = { p, s, h, v, t, a, vr, v10: +$("v10").value };
+  drawCurve();
+}
+
+// --- curva de potencia ---
+const cc = $("curve"), cx = cc.getContext("2d");
+function drawCurve() {
+  const { p, v, t, a, vr } = cur, W = cc.width, H = cc.height, L = 70, Rm = 20, T = 30, B = 60, VM = 30;
+  cx.fillStyle = "#070a10"; cx.fillRect(0, 0, W, H);
+  const X = s => L + s / VM * (W - L - Rm), Y = w => H - B - w / (p.P * 1.15) * (H - B - T);
+  // weibull
+  let fmax = 0; const fs = [];
+  for (let s = 0; s <= VM; s += 0.25) { const f = (a.k / a.c) * (s / a.c) ** (a.k - 1) * Math.exp(-((s / a.c) ** a.k)); fs.push([s, f]); fmax = Math.max(fmax, f); }
+  cx.fillStyle = "rgba(56,189,248,.22)"; cx.beginPath(); cx.moveTo(X(0), H - B);
+  fs.forEach(([s, f]) => cx.lineTo(X(s), H - B - f / fmax * (H - B - T) * 0.7)); cx.lineTo(X(VM), H - B); cx.fill();
+  // ejes
+  cx.strokeStyle = "#243046"; cx.lineWidth = 1; cx.fillStyle = "#94a3b8"; cx.font = "18px system-ui";
+  for (let s = 0; s <= VM; s += 5) { cx.beginPath(); cx.moveTo(X(s), T); cx.lineTo(X(s), H - B); cx.stroke(); cx.fillText(s, X(s) - 6, H - B + 22); }
+  for (let i = 0; i <= 4; i++) { const w = p.P * i / 4; cx.beginPath(); cx.moveTo(L, Y(w)); cx.lineTo(W - Rm, Y(w)); cx.stroke(); cx.fillText(fmtP(w).replace(" ", " "), 2, Y(w) + 6); }
+  cx.fillText("Viento en el buje (m/s)", W / 2 - 90, H - 12);
+  // marcas
+  const mark = (s, txt, col) => { cx.strokeStyle = col; cx.setLineDash([5, 5]); cx.beginPath(); cx.moveTo(X(s), T); cx.lineTo(X(s), H - B); cx.stroke(); cx.setLineDash([]); cx.fillStyle = col; cx.fillText(txt, X(s) + 4, T + 16); };
+  mark(p.vin, "arranque", "#94a3b8"); if (vr) mark(vr, "nominal", "#22c55e"); mark(p.vout, "corte", "#ef4444");
+  // curva
+  cx.strokeStyle = "#ffcc00"; cx.lineWidth = 3; cx.beginPath();
+  for (let s = 0; s <= VM; s += 0.05) { const w = turbine(s, p).Pe; s === 0 ? cx.moveTo(X(s), Y(w)) : cx.lineTo(X(s), Y(w)); }
+  cx.stroke();
+  // Betz (potencia máx teórica) recortada
+  cx.strokeStyle = "rgba(148,163,184,.5)"; cx.lineWidth = 1.5; cx.beginPath(); let started = false;
+  for (let s = 0; s <= VM; s += 0.1) { const w = turbine(s, p).Pbetz || 0.5 * RHO * Math.PI * p.R * p.R * s ** 3 * 16 / 27; if (w > p.P * 1.15) break; started ? cx.lineTo(X(s), Y(w)) : (cx.moveTo(X(s), Y(w)), started = true); }
+  cx.stroke(); cx.fillStyle = "#94a3b8"; cx.fillText("Betz", X(Math.min(vr || 10, 12)) - 60, T + 40);
+  // punto actual
+  cx.fillStyle = "#ffcc00"; cx.beginPath(); cx.arc(X(Math.min(v, VM)), Y(t.Pe), 9, 0, 7); cx.fill();
+}
+
+// --- escena animada ---
+const sc = $("scene"), g = sc.getContext("2d");
+let angle = 0, last = performance.now();
+const parts = Array.from({ length: 46 }, () => ({ x: Math.random(), z: Math.random() }));
+function scene(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!cur.p) return requestAnimationFrame(scene);
+  const { p, s, h, t, v10 } = cur, W = sc.width, H = sc.height, gy = H - 70;
+  const top = Math.max(h + p.R, 60) * 1.12, k = (gy - 20) / top, Z = z => gy - z * k;
+  // cielo
+  const sky = g.createLinearGradient(0, 0, 0, gy); sky.addColorStop(0, "#0c1a33"); sky.addColorStop(1, "#1f3a5c");
+  g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  const tx = W * 0.62;
+  // partículas de viento
+  const vAt = z => v10 * logFactor(Math.max(z, 0.1), s.z0);
+  g.strokeStyle = "rgba(220,235,255,.35)"; g.lineWidth = 2;
+  parts.forEach(q => {
+    const z = q.z * top, vz = vAt(z);
+    q.x += vz * dt * 0.012; if (q.x > 1.05) { q.x = -0.05; q.z = Math.random(); }
+    const len = 6 + vz * 2.2; g.beginPath(); g.moveTo(q.x * W, Z(z)); g.lineTo(q.x * W - len, Z(z)); g.stroke();
+  });
+  // suelo según sitio
+  if (s.ground === "sea") {
+    g.fillStyle = "#0d3b66"; g.fillRect(0, gy, W, H - gy);
+    g.strokeStyle = "#5fa8d3"; g.lineWidth = 2;
+    for (let r = 0; r < 3; r++) { g.beginPath(); for (let x = 0; x <= W; x += 10) g.lineTo(x, gy + 12 + r * 18 + Math.sin(x / 30 + now / 600 + r) * 3); g.stroke(); }
+    g.fillStyle = "#475569"; g.fillRect(tx - 22, gy - 6, 44, 14); // plataforma
+  } else if (s.ground === "hill") {
+    g.fillStyle = "#1d3b25"; g.beginPath(); g.moveTo(0, H); g.lineTo(0, gy + 60); g.quadraticCurveTo(tx - 160, gy + 10, tx, gy); g.quadraticCurveTo(tx + 160, gy + 10, W, gy + 55); g.lineTo(W, H); g.fill();
+  } else {
+    g.fillStyle = s.ground === "forest" ? "#16301d" : "#2a4a22"; g.fillRect(0, gy, W, H - gy);
+    if (s.ground === "plain") { g.strokeStyle = "#4d7a35"; for (let x = 4; x < W; x += 14) { g.beginPath(); g.moveTo(x, gy); g.lineTo(x + 3, gy - 6); g.stroke(); } }
+  }
+  if (s.ground === "forest") { // árboles de 20 m
+    const th = 20 * k;
+    for (let x = 10; x < W; x += 34) { if (Math.abs(x - tx) < 24) continue; g.fillStyle = "#3b2a1a"; g.fillRect(x - 2, gy - th * 0.3, 4, th * 0.3); g.fillStyle = "#1f5130";
+      g.beginPath(); g.moveTo(x, gy - th); g.lineTo(x - 12, gy - th * 0.25); g.lineTo(x + 12, gy - th * 0.25); g.fill(); }
+  }
+  // perfil de viento (flechas)
+  const vmax = Math.max(vAt(top), 1);
+  g.font = "bold 18px system-ui"; g.lineWidth = 3;
+  for (let i = 1; i <= 7; i++) {
+    const z = top * i / 8, len = vAt(z) / vmax * 150;
+    g.strokeStyle = "#ffcc00"; g.fillStyle = "#ffcc00";
+    g.beginPath(); g.moveTo(18, Z(z)); g.lineTo(18 + len, Z(z)); g.stroke();
+    g.beginPath(); g.moveTo(18 + len + 8, Z(z)); g.lineTo(18 + len - 2, Z(z) - 6); g.lineTo(18 + len - 2, Z(z) + 6); g.fill();
+    g.fillStyle = "#e8edf5"; g.fillText(fmt(vAt(z)) + " m/s · " + fmt(z, 0) + " m", 24 + len + 6, Z(z) + 6);
+  }
+  // torre
+  const hy = Z(h), rP = p.R * k;
+  g.fillStyle = "#cbd5e1"; g.beginPath(); g.moveTo(tx - Math.max(4, rP * 0.06), gy); g.lineTo(tx - Math.max(2, rP * 0.03), hy); g.lineTo(tx + Math.max(2, rP * 0.03), hy); g.lineTo(tx + Math.max(4, rP * 0.06), gy); g.fill();
+  // góndola
+  const nw = Math.max(16, rP * 0.22), nh = Math.max(7, rP * 0.07);
+  g.fillStyle = "#e2e8f0"; g.fillRect(tx - nw * 0.25, hy - nh / 2, nw, nh);
+  // palas
+  const spin = Math.min(t.omega, 2 * Math.PI * 2.5); angle += spin * dt;
+  g.save(); g.translate(tx - nw * 0.25, hy);
+  for (let b = 0; b < p.nb; b++) {
+    g.save(); g.rotate(angle + b * 2 * Math.PI / p.nb);
+    g.fillStyle = "#f8fafc"; g.beginPath(); g.moveTo(0, -rP * 0.035); g.quadraticCurveTo(rP * 0.25, -rP * 0.085, rP, -rP * 0.012); g.lineTo(rP, rP * 0.006); g.quadraticCurveTo(rP * 0.3, rP * 0.03, 0, rP * 0.035); g.fill();
+    g.restore();
+  }
+  g.fillStyle = "#94a3b8"; g.beginPath(); g.arc(0, 0, Math.max(4, rP * 0.045), 0, 7); g.fill();
+  g.restore();
+  // cotas
+  g.strokeStyle = "#94a3b8"; g.lineWidth = 1.5; g.setLineDash([4, 4]);
+  const cxL = Math.min(W - 20, tx + rP + 26);
+  g.beginPath(); g.moveTo(cxL, gy); g.lineTo(cxL, hy); g.stroke(); g.setLineDash([]);
+  g.fillStyle = "#e8edf5"; g.font = "bold 20px system-ui";
+  const lbl = fmt(h, 0) + " m", lw = g.measureText(lbl).width;
+  g.fillText(lbl, Math.min(cxL + 6, W - lw - 4), (gy + hy) / 2);
+  g.font = "16px system-ui"; g.fillStyle = "#94a3b8";
+  g.fillText("Ø " + fmt(p.D, 0) + " m", Math.min(tx + rP * 0.2, W - 80), Math.max(18, hy - rP - 8));
+  // estado
+  g.font = "bold 22px system-ui"; g.fillStyle = t.Pe > 0 ? "#22c55e" : "#ef4444";
+  g.fillText(fmtP(t.Pe) + "  ·  " + fmt(t.omega * 60 / (2 * Math.PI)) + " rpm", 16, H - 20);
+  requestAnimationFrame(scene);
+}
+
+document.querySelectorAll("input, select").forEach(el => el.addEventListener("input", update));
+$("h").value = 120; setSite(1, true);
+requestAnimationFrame(scene);
+</script>
+</body>
+</html>
