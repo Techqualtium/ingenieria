@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Motor en circuito · Techqualtium</title>
+<meta name="description" content="Prueba tu motor en circuito: V4, V6 o V8, tres trazados, seco o mojado, tracción, control de tracción y piloto automático. Tiempo por vuelta, combustible y salidas de pista.">
+<meta name="theme-color" content="#111315">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap">
+<link rel="stylesheet" href="sim.css">
+<style>
+  main.wide { max-width: 1400px; }
+  .tabs { display: flex; gap: 0; margin: 14px 0 4px; border-bottom: 1px solid var(--line); }
+  .tabs a { padding: 10px 16px; text-decoration: none; color: var(--muted); font-family: var(--mono); font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tabs a.on { color: var(--accent); border-color: var(--accent); }
+  .lab { display: grid; grid-template-columns: 260px minmax(0, 1fr) 260px; gap: 16px; align-items: start; }
+  .lab aside .panel { margin-top: 0; }
+  @media (max-width: 1000px) { .lab { grid-template-columns: 1fr 1fr; } .lab .center { grid-column: 1 / -1; order: -1; } }
+  @media (max-width: 640px) { .lab { grid-template-columns: 1fr; } }
+  h3 { margin: 0 0 6px; font-size: 1.05rem; }
+  .sec { font-family: var(--mono); font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin: 0 0 6px; }
+  select { width: 100%; background: #0f1113; color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 9px 10px; font: inherit; font-size: .95rem; }
+  .f { display: grid; gap: 4px; margin: 10px 0; font-size: .88rem; color: var(--muted); }
+  .ctrl { margin: 10px 0; } .ctrl label { font-size: .9rem; }
+  .view { position: relative; aspect-ratio: 16 / 10; border-radius: 4px; overflow: hidden; background: #0c0e10; }
+  @media (max-width: 640px) { .view { aspect-ratio: 4 / 3.4; } }
+  .view canvas#scene { width: 100%; height: 100%; display: block; border-radius: 0; }
+  .hud { position: absolute; top: 10px; left: 10px; background: #111315dd; border: 1px solid var(--line); padding: 8px 12px; border-radius: 4px; pointer-events: none; font-family: var(--mono); font-size: .85rem; color: var(--muted); }
+  .hud .speed { font-size: 1.9rem; color: var(--text); font-weight: 500; }
+  #map { position: absolute; right: 10px; top: 10px; width: 120px; height: 90px; background: #111315cc; border: 1px solid var(--line); border-radius: 4px; }
+  @media (max-width: 640px) { #map { width: 90px; height: 68px; } .hud .speed { font-size: 1.5rem; } }
+  .status { position: absolute; bottom: 10px; left: 10px; right: 10px; background: #111315e6; border-left: 2px solid var(--accent); padding: 8px 12px; font-size: .9rem; }
+  .toolbar { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+  .toolbar button { background: transparent; color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 10px 14px; font: inherit; font-size: .92rem; cursor: pointer; }
+  .toolbar button:hover { border-color: var(--accent); color: var(--accent); }
+  .toolbar #run { background: var(--accent); color: #15120c; border-color: var(--accent); font-weight: 600; }
+  .stats4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  @media (max-width: 640px) { .stats4 { grid-template-columns: 1fr 1fr; } }
+  .stats4 .stat b { font-size: 1.15rem; }
+  #curve { width: 100%; height: auto; margin-top: 8px; }
+  .note { color: var(--muted); font-size: .85rem; margin: 8px 0 0; }
+  .from { border-left: 2px solid var(--ok); background: #151a16; padding: 8px 12px; margin: 8px 0; font-size: .9rem; }
+  .explain p { margin: 0 0 10px; }
+</style>
+</head>
+<body>
+<main class="wide">
+  <div class="top"><a href="./">← Simuladores</a><a href="https://techqualtium.github.io/">Techqualtium</a></div>
+  <h1>Simulador de motor</h1>
+  <nav class="tabs"><a href="motor-v6.html">1 · Banco de motor</a><a href="circuito.html" class="on">2 · En circuito</a></nav>
+  <p class="lead">Mete tu motor en un coche y dale una vuelta. El piloto automático acelera, frena y cambia de marcha; tú decides motor, circuito, tracción y si el asfalto está seco o mojado.</p>
+  <div class="from" id="fromBench" hidden>Motor cargado desde el banco: mismas medidas, compresión, presión y mezcla.</div>
+
+  <div class="lab">
+    <aside id="left">
+      <div class="panel">
+        <p class="sec">01 · Motor</p>
+        <label class="f">Arquitectura<select id="arch"><option value="4">V4</option><option value="6" selected>V6</option><option value="8">V8</option></select></label>
+        <div id="engineControls"></div>
+        <canvas id="curve" width="480" height="240" aria-label="Curva de par y potencia"></canvas>
+        <p class="note">Par (dorado, Nm) y potencia (azul, kW) a presión de admisión fija. Cada curva con su escala.</p>
+      </div>
+    </aside>
+
+    <section class="center">
+      <div class="view">
+        <canvas id="scene" aria-label="Vista del coche en el circuito"></canvas>
+        <canvas id="map" width="240" height="180" aria-label="Mapa del circuito"></canvas>
+        <div class="hud"><span class="speed" id="speed">0</span> km/h<br><span id="gear">1ª</span> · <span id="rpm">900</span> rpm</div>
+        <div class="status" id="status">Configura el motor y empieza la prueba.</div>
+      </div>
+      <div class="toolbar"><button id="run">Iniciar prueba</button><button id="reset">Reiniciar</button><button id="camera">Habitáculo</button><button id="rate">×1</button></div>
+      <div class="stats4" id="stats"></div>
+      <p class="note">Vuelta automática. Cualquier cambio reinicia la prueba. Modelo didáctico, no homologado.</p>
+    </section>
+
+    <aside id="right">
+      <div class="panel">
+        <p class="sec">02 · Coche y prueba</p>
+        <label class="f">Circuito<select id="track"><option value="0">Velocidad (óvalo)</option><option value="1" selected>Técnico</option><option value="2">Montaña</option></select></label>
+        <label class="f">Superficie<select id="surface"><option value="1">Seco</option><option value=".58">Mojado</option></select></label>
+        <label class="f">Piloto<select id="pilot"><option value="fixed">Estándar (misma pauta siempre)</option><option value="adaptive">Adaptativo (anticipa las curvas)</option></select></label>
+        <label class="f">Tracción<select id="drive"><option value="rear">Trasera</option><option value="front">Delantera</option><option value="all">Integral</option></select></label>
+        <label class="f">Control de tracción<select id="tc"><option value="0">Desactivado</option><option value="1">Activado</option></select></label>
+        <div id="carControls"></div>
+        <p class="note">El piloto estándar frena siempre en el mismo sitio, aunque llueva. El adaptativo ajusta la velocidad a la adherencia que hay.</p>
+      </div>
+    </aside>
+  </div>
+
+  <div class="panel explain">
+    <h3>Qué está pasando</h3>
+    <p><b>El motor.</b> Es la misma función del banco de motor: a cada instante calcula el par según las rpm, y la caja de 6 marchas con el grupo final lo convierte en fuerza en la rueda.</p>
+    <p><b>El neumático.</b> Tiene un límite de agarre (adherencia × peso sobre las ruedas motrices). Ese límite se reparte entre acelerar y girar: si en plena curva pides mucho par, no queda agarre para girar y el coche se abre. Es el «círculo de adherencia».</p>
+    <p><b>Tracción.</b> La integral reparte el par entre las cuatro ruedas, así que aprovecha más agarre. El control de tracción recorta el gas cuando pides más de lo que el neumático puede dar.</p>
+    <p><b>Frenos y aire.</b> El freno también está limitado por el agarre, y la resistencia del aire crece con el cuadrado de la velocidad: por eso más potencia no siempre significa mejor vuelta.</p>
+  </div>
+
+  <footer>Gratis y sin registro · <a href="https://techqualtium.github.io/">techqualtium.github.io</a></footer>
+</main>
+<script>
+function motor({ rpm = 3000, cilindros = 6, diametro_mm = 86, carrera_mm = 86,
+  compresion = 10.5, map_bar_abs = 0.95, temp_adm_C = 25,
+  ve_pico = 0.90, lambda_ = 1.00, retraso_desde_mbt_deg = 0 } = {}) {
+  const pi = Math.PI;
+  const d = diametro_mm / 1000;
+  const s = carrera_mm / 1000;
+  const vd = cilindros * pi / 4 * d ** 2 * s;
+  const ciclos_s = rpm / 120;
+  const omega = 2 * pi * rpm / 60;
+  const ve = ve_pico * (1 - 0.45 * ((rpm - 3800) / 4500) ** 2);
+  const rho_aire = map_bar_abs * 1e5 / (287.05 * (temp_adm_C + 273.15));
+  const aire_kg_s = rho_aire * vd * ciclos_s * ve;
+  const gasolina_kg_s = aire_kg_s / (14.7 * lambda_);
+  const eta_otto = 1 - compresion ** (1 - 1.32);
+  const factor_encendido = 1 - 0.00030 * retraso_desde_mbt_deg ** 2;
+  const energia_comb_W = gasolina_kg_s * 43e6;
+  const indicada_bruta_W = energia_comb_W * Math.min(1, lambda_) * 0.66 * eta_otto * factor_encendido;
+  const vel_piston_m_s = 2 * s * rpm / 60;
+  const fmep_bar = 0.55 + 0.035 * vel_piston_m_s + 0.0015 * vel_piston_m_s ** 2;
+  const escape_bar_abs = 1.05 + 1.25 * Math.max(0, map_bar_abs - 1.00);
+  const pmep_bar = escape_bar_abs - map_bar_abs;
+  const perdidas_W = (fmep_bar + pmep_bar) * 1e5 * vd * ciclos_s;
+  const potencia_W = indicada_bruta_W - perdidas_W;
+  const par_Nm = potencia_W / omega;
+  return {cilindrada_L: vd * 1000,par_Nm,potencia_kW: potencia_W / 1000,consumo_L_h: gasolina_kg_s * 3600 / 0.745,consumo_especifico_g_kWh: potencia_W > 0 ? gasolina_kg_s * 3.6e6 / (potencia_W / 1000) : null,vel_piston_m_s,separacion_encendidos_deg: 720 / cilindros};
+}
+const $=id=>document.getElementById(id), clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), P={};const defs=[['diametro_mm','Diámetro','mm',65,105,86,1],['carrera_mm','Carrera','mm',65,105,86,1],['map_bar_abs','Presión absoluta','bar',.85,2.6,1.3,.05],['compresion','Compresión',':1',8,13,10.5,.1],['lambda_','Lambda','',.8,1.1,1,.01],['redline','Límite RPM','rpm',4500,8500,7000,100],['ve_pico','Eficiencia volumétrica','',.7,1.05,.9,.01],['mass','Masa base','kg',900,1900,1350,25],['grip','Adherencia seca','',.7,1.35,1.05,.05],['final','Grupo final','',2.5,5,3.8,.1],['brake','Frenado máximo','g',.6,1.3,1,.05],['cd','Cd × área','m²',.45,1.1,.68,.05]];for(let i=0;i<defs.length;i++){let [id,n,u,min,max,v,step]=defs[i];P[id]=v;let d=document.createElement('div');d.innerHTML=`<label for="${id}">${n}<output id="o${id}">${v} ${u}</output></label><input aria-label="${n}" id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${v}">`;d.className='ctrl';$(i<7?'engineControls':'carControls').append(d);$(id).oninput=()=>{P[id]=+$(id).value;$('o'+id).textContent=P[id]+' '+u;reset()}}
+(function(){const q=new URLSearchParams(location.search);if(q.has('cil')){const c=+q.get('cil');$('arch').value=c<=5?'4':c<=7?'6':'8'}for(const [id,,u,min,max] of defs){if(!q.has(id))continue;let v=clamp(+q.get(id),min,max);if(isNaN(v))continue;P[id]=v;$(id).value=v;$('o'+id).textContent=v+' '+u}if(q.has('cil'))$('fromBench').hidden=false})();
+const ratios=[3.5,2.2,1.55,1.15,.88,.68],rw=.32;let road=[],length=0,st,playing=false,rate=1,cockpit=false,last=0,acc=0,peak=0;function eng(r){return motor({...P,cilindros:+$('arch').value,rpm:clamp(r,900,P.redline)})}function build(){let type=+$('track').value,N=900,pts=[];for(let i=0;i<N;i++){let t=i/N*2*Math.PI;let x,z,y;if(type===0){x=260*Math.cos(t);z=115*Math.sin(t);y=0}else if(type===1){x=145*Math.cos(t)+35*Math.cos(3*t);z=100*Math.sin(t)+22*Math.sin(2*t);y=2*Math.sin(2*t)}else{x=185*Math.cos(t)+30*Math.cos(3*t);z=110*Math.sin(t)+22*Math.sin(3*t);y=18*Math.sin(t)+8*Math.sin(3*t)}pts.push({x,z,y})}length=0;road=pts.map((p,i)=>{let a=pts[(i+N-1)%N],b=pts[(i+1)%N],dx=b.x-a.x,dz=b.z-a.z,ds=Math.hypot(p.x-a.x,p.z-a.z),h=Math.atan2(dx,dz),h0=Math.atan2(p.x-a.x,p.z-a.z),h1=Math.atan2(b.x-p.x,b.z-p.z),k=Math.atan2(Math.sin(h1-h0),Math.cos(h1-h0))/Math.max(.01,ds);let o={...p,s:length,h,k,grade:(b.y-a.y)/Math.hypot(dx,dz),bank:clamp(k*5,-.17,.17)};length+=Math.hypot(b.x-p.x,b.z-p.z);return o})}function at(s){s=(s%length+length)%length;let l=0,r=road.length-1;while(l<r){let m=Math.ceil((l+r)/2);if(road[m].s<=s)l=m;else r=m-1}let a=road[l],b=road[(l+1)%road.length],f=(s-a.s)/((b.s||length)-a.s);return {...a,x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f,y:a.y+(b.y-a.y)*f,h:a.h+Math.atan2(Math.sin(b.h-a.h),Math.cos(b.h-a.h))*f}}
+function reset(){playing=false;build();st={s:0,v:0,gear:0,rpm:900,t:0,fuel:0,temp:85,slip:0,offset:0,vy:0,done:false,reason:'',use:0,throttle:0};peak=0;for(let r=900;r<=P.redline;r+=100)peak=Math.max(peak,eng(r).potencia_kW);$('run').textContent='Iniciar prueba';$('status').textContent='Preparado. Inicia una vuelta automática.';curve();hud()}
+function step(dt){let a=at(st.s),mass=P.mass+(+$('arch').value-4)*25,mu=P.grip*+$('surface').value,adaptive=$('pilot').value==='adaptive',g=9.81,lat=st.v**2*a.k-g*Math.sin(a.bank),normal=mass*g*Math.cos(a.bank),target=adaptive?85:75;for(let d=0;d<=160;d+=8){let p=at(st.s+d),lim=Math.sqrt((adaptive?mu*.86:.78)*g/Math.max(.0001,Math.abs(p.k)));target=Math.min(target,Math.sqrt(lim*lim+2*(adaptive?mu*.65:.65)*g*d))}let throttle=clamp((target-st.v)*.28,0,1),braking=clamp((st.v-target)*.4,0,1);let rpm=st.v/rw*ratios[st.gear]*P.final*60/(2*Math.PI);if(rpm>P.redline*.94&&st.gear<5)st.gear++;else if(rpm<P.redline*.42&&st.gear>0)st.gear--;rpm=clamp(st.v/rw*ratios[st.gear]*P.final*60/(2*Math.PI),900,P.redline);let e=eng(rpm),fx=Math.max(0,e.par_Nm)*ratios[st.gear]*P.final*.88/rw*throttle;if(rpm>=P.redline*.995)fx=0;let share=$('drive').value==='all'?1:$('drive').value==='rear'?.55:.45,load=normal*share,fy=mass*lat*share,cap=Math.sqrt(Math.max(0,(mu*load)**2-fy**2));st.use=Math.hypot(fx,fy)/(mu*load);if(fx>cap&&throttle>.05)st.slip+=dt;let actual=Math.min(fx,cap);if(+$('tc').value)throttle*=fx>0?actual/fx:1;let brake=Math.min(braking*P.brake*mass*g,Math.sqrt(Math.max(0,(mu*normal)**2-(mass*lat)**2)));let drag=.5*1.225*P.cd*st.v**2+.013*mass*g;let ax=(actual-brake-drag-mass*g*a.grade)/mass;st.v=Math.max(0,st.v+ax*dt);let lateralCap=Math.sqrt(Math.max(0,(mu*load)**2-(Math.min(fx,cap))**2))/share/mass;let excess=Math.sign(lat)*Math.max(0,Math.abs(lat)-lateralCap);st.vy+=(excess-st.vy*1.6-st.offset*.7)*dt;st.offset+=st.vy*dt;st.s+=st.v*dt;st.t+=dt;st.rpm=rpm;st.throttle=throttle;st.fuel+=(e.consumo_L_h*(.06+.94*throttle))/3600*dt;let heat=e.consumo_L_h*.745/3600*43e6*throttle*.22;st.temp+=(heat-(st.temp-25)*(230+st.v*10))/85000*dt;if(Math.abs(st.offset)>5.5){st.done=true;st.reason='Prueba fallida: salida de pista por demanda lateral excesiva.'}else if(st.temp>125){st.done=true;st.reason='Prueba fallida: límite térmico del modelo.'}else if(st.s>=length){st.done=true;st.reason='Vuelta completada. Compara tiempo y combustible.'}else if(st.t>240){st.done=true;st.reason='Prueba fallida: tiempo máximo superado.'}if(st.done){playing=false;$('run').textContent='Repetir prueba'}}
+function curve(){let c=$('curve'),g=c.getContext('2d'),w=c.width,h=c.height,arr=[];for(let r=900;r<=P.redline;r+=100)arr.push(eng(r));g.clearRect(0,0,w,h);g.lineWidth=3;for(let [key,col] of [['par_Nm','#c9a063'],['potencia_kW','#8fb0c4']]){let max=Math.max(...arr.map(e=>e[key]),1);g.strokeStyle=col;g.beginPath();arr.forEach((e,i)=>{let x=10+i/(arr.length-1)*(w-20),y=h-30-clamp(e[key]/max,0,1)*(h-66);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();g.fillStyle=col;g.font='20px "IBM Plex Mono",monospace';g.textAlign=key==='par_Nm'?'left':'right';g.fillText(Math.round(max)+(key==='par_Nm'?' Nm':' kW'),key==='par_Nm'?10:w-10,24)}g.fillStyle='#9b978e';g.textAlign='left';g.fillText('900',10,h-6);g.textAlign='right';g.fillText(P.redline+' rpm',w-10,h-6);g.textAlign='left'}
+function hud(){$('speed').textContent=Math.round(st.v*3.6);$('gear').textContent=(st.gear+1)+'ª';$('rpm').textContent=Math.round(st.rpm);$('stats').innerHTML=[['Potencia máx.',Math.round(peak*1.35962)+' CV'],['Tiempo',st.t.toFixed(1)+' s'],['Combustible',st.fuel.toFixed(2)+' L'],['Temperatura',Math.round(st.temp)+' °C'],['Par actual',Math.round(eng(st.rpm).par_Nm*st.throttle)+' Nm'],['Demanda tracción',Math.round(st.use*100)+'%'],['Saturación',st.slip.toFixed(1)+' s'],['Progreso',Math.min(100,st.s/length*100).toFixed(0)+'%']].map(([a,b])=>`<div class="stat"><b>${b}</b><span>${a}</span></div>`).join('');if(st.done)$('status').textContent=st.reason;else if(playing)$('status').textContent=st.use>1?'Adherencia saturada: el par solicitado supera la capacidad del neumático.':'Piloto automático · '+(st.throttle>.2?'Acelerando':'Gestionando velocidad')}
+function draw(){let c=$('scene'),w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;const dpr=Math.min(2,window.devicePixelRatio||1);if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}let g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);let a=at(st.s),sin=Math.sin(a.h),cos=Math.cos(a.h),cx=a.x+cos*st.offset-sin*(cockpit?0:8),cz=a.z-sin*st.offset-cos*(cockpit?0:8),cy=a.y+(cockpit?1.3:4.2),f=w*.85,hy=h*.39;let sky=g.createLinearGradient(0,0,0,hy);sky.addColorStop(0,'#3f5f78');sky.addColorStop(1,'#a9b9bd');g.fillStyle=sky;g.fillRect(0,0,w,h);g.fillStyle='#4c5f53';g.beginPath();g.moveTo(0,hy);for(let x=0;x<=w;x+=12)g.lineTo(x,hy-25-20*Math.sin(x*.019+a.h)-12*Math.sin(x*.043));g.lineTo(w,hy+20);g.lineTo(0,hy+20);g.fill();g.fillStyle='#3b5134';g.fillRect(0,hy,w,h-hy);function proj(p,l){let x=p.x+Math.cos(p.h)*l-cx,z=p.z-Math.sin(p.h)*l-cz,depth=x*sin+z*cos;if(depth<.5)return null;return [w/2+(x*cos-z*sin)*f/depth,hy-(p.y+Math.sin(p.bank)*l-cy)*f/depth]}function poly(points,color){if(points.some(p=>!p))return;g.fillStyle=color;g.beginPath();points.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.closePath();g.fill()}for(let d=230;d>=-2;d-=2){let p=at(st.s+d),q=at(st.s+d+2),stripe=Math.floor((st.s+d)/4)%2;for(let [l,r,col] of [[-8,8,stripe?'#4a5f3c':'#455a38'],[-5.8,5.8,'#b6b9b6'],[-5.5,5.5,stripe?'#444950':'#41464d'],[-5.5,-5.15,stripe?'#e9e9e6':'#a4473b'],[5.15,5.5,stripe?'#e9e9e6':'#a4473b'],[-.045,.045,stripe?'#b9bdbe':'#444950']])poly([proj(p,l),proj(p,r),proj(q,r),proj(q,l)],col)}g.save();g.translate(w/2,h*.77);let scale=Math.min(w/440,h/350);g.scale(scale,scale);if(!cockpit){g.fillStyle='#0005';g.beginPath();g.ellipse(0,47,105,19,0,0,7);g.fill();g.fillStyle='#17191d';for(let x of [-83,65])g.fillRect(x,5,20,47);let paint=g.createLinearGradient(0,-75,0,55);paint.addColorStop(0,'#d98a74');paint.addColorStop(.5,'#a4473b');paint.addColorStop(1,'#4f1f1a');g.fillStyle=paint;g.beginPath();g.moveTo(-92,38);g.lineTo(-86,-10);g.quadraticCurveTo(-75,-28,-48,-36);g.lineTo(-32,-67);g.quadraticCurveTo(0,-79,32,-67);g.lineTo(48,-36);g.quadraticCurveTo(75,-28,86,-10);g.lineTo(92,38);g.quadraticCurveTo(0,66,-92,38);g.fill();g.fillStyle='#233846';g.beginPath();g.moveTo(-46,-34);g.lineTo(-29,-62);g.quadraticCurveTo(0,-70,29,-62);g.lineTo(46,-34);g.quadraticCurveTo(0,-25,-46,-34);g.fill();g.fillStyle='#cf7b68';g.fillRect(-81,18,45,8);g.fillRect(36,18,45,8);g.fillStyle='#181b20';g.fillRect(-65,40,130,10);g.fillStyle='#eee';g.font='9px "IBM Plex Mono",monospace';g.textAlign='center';g.fillText('TECHQUALTIUM',0,36)}else{g.fillStyle='#14191f';g.fillRect(-w/scale,-5,w*2/scale,h/scale);g.rotate(clamp(a.k*18,-.8,.8));g.strokeStyle='#353b42';g.lineWidth=19;g.beginPath();g.ellipse(0,20,85,65,0,0,7);g.stroke();g.lineWidth=12;g.beginPath();g.moveTo(-80,15);g.lineTo(0,30);g.lineTo(80,15);g.moveTo(0,30);g.lineTo(0,82);g.stroke();g.fillStyle='#c9a063';g.fillRect(-5,-52,10,10)}g.restore();let m=$('map').getContext('2d');m.clearRect(0,0,240,180);let xs=road.map(p=>p.x),zs=road.map(p=>p.z),xmin=Math.min(...xs),zmin=Math.min(...zs),sc=Math.min(210/(Math.max(...xs)-xmin),150/(Math.max(...zs)-zmin));m.strokeStyle='#9b978e';m.lineWidth=5;m.beginPath();road.forEach((p,i)=>{let x=15+(p.x-xmin)*sc,y=15+(p.z-zmin)*sc;i?m.lineTo(x,y):m.moveTo(x,y)});m.closePath();m.stroke();m.fillStyle='#c9a063';m.beginPath();m.arc(15+(a.x-xmin)*sc,15+(a.z-zmin)*sc,6,0,7);m.fill()}
+$('run').onclick=()=>{if(st.done)reset();playing=!playing;$('run').textContent=playing?'Pausar':'Continuar'};$('reset').onclick=reset;$('camera').onclick=()=>{cockpit=!cockpit;$('camera').textContent=cockpit?'Exterior':'Habitáculo'};$('rate').onclick=()=>{rate=rate===1?2:rate===2?4:1;$('rate').textContent='×'+rate};for(let id of ['arch','track','surface','pilot','drive','tc'])$(id).onchange=reset;reset();function loop(t){let dt=Math.min(.1,(t-last)/1000||0);last=t;if(playing){acc+=dt*rate;while(acc>=.02&&playing){step(.02);acc-=.02}hud()}draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+</script>
+</body>
+</html>

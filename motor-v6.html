@@ -13,12 +13,20 @@
   @media (min-width: 640px) { .grid2 { grid-template-columns: 1fr 1fr; } }
   .legend { display: flex; gap: 16px; font-size: .9rem; color: var(--muted); margin: 6px 2px 0; flex-wrap: wrap; }
   .legend i { display: inline-block; width: 14px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+  .tabs { display: flex; margin: 14px 0 4px; border-bottom: 1px solid var(--line); }
+  .tabs a { padding: 10px 16px; text-decoration: none; color: var(--muted); font-family: var(--mono); font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tabs a.on { color: var(--accent); border-color: var(--accent); }
+  .go { display: grid; gap: 2px; text-decoration: none; border: 1px solid var(--accent); border-radius: 6px; padding: 14px 16px; margin: 14px 0; background: #16191c; }
+  .go span { font-family: var(--mono); font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+  .go b { font-family: var(--serif); font-size: 1.1rem; color: var(--text); font-weight: 600; }
+  .go small { color: var(--muted); }
 </style>
 </head>
 <body>
 <main>
   <div class="top"><a href="./">← Simuladores</a><a href="https://techqualtium.github.io/">Techqualtium</a></div>
   <h1>Simulador de motor</h1>
+  <nav class="tabs"><a href="motor-v6.html" class="on">1 · Banco de motor</a><a href="circuito.html" id="tabCirc">2 · En circuito</a></nav>
   <p class="lead">Motor de gasolina de 4 tiempos en V. Toca compresión, presión de admisión, mezcla o avance y mira qué pasa con el par, la potencia y el consumo.</p>
 
   <canvas id="cv" width="720" height="340" aria-label="Animación de los pistones"></canvas>
@@ -33,6 +41,8 @@
     <div class="stat" id="vpBox"><b id="o_vp"></b><span>Velocidad media del pistón</span></div>
     <div class="stat wide"><b id="o_sep"></b><span>Separación entre explosiones (grados de cigüeñal)</span></div>
   </div>
+
+  <a class="go" id="goCirc" href="circuito.html"><span>Fase 2 · Probar en circuito</span><b>Mete este motor en un coche y dale una vuelta</b><small>V4, V6 o V8, tres circuitos, seco o mojado, tracción y piloto automático</small></a>
 
   <div class="panel">
     <h2 style="margin:0;font-size:1.15rem">Curva de par y potencia</h2>
@@ -262,6 +272,17 @@ function draw(now) {
 
 ctrls.addEventListener("input", update);
 update(); requestAnimationFrame(draw);
+
+// ---------- Enlace al circuito con el motor actual ----------
+function circURL() {
+  const q = new URLSearchParams();
+  q.set("cil", $("cilindros").value);
+  for (const id of ["diametro_mm", "carrera_mm", "compresion", "map_bar_abs", "lambda_", "ve_pico"]) q.set(id, $(id).value);
+  return "circuito.html?" + q.toString();
+}
+function syncCirc() { $("goCirc").href = $("tabCirc").href = circURL(); }
+document.querySelectorAll("#ctrls input").forEach(el => el.addEventListener("input", syncCirc));
+syncCirc();
 </script>
 </body>
 </html>
