@@ -27,6 +27,7 @@
   .item .entries { display: flex; flex-wrap: wrap; gap: 6px; }
   .item .entries a { text-decoration: none; }
   .new { font-family: var(--mono); font-size: .7rem; color: #fff; background: var(--blue); border-radius: 4px; padding: 1px 6px; margin-left: 6px; vertical-align: 2px; }
+  .thumb { display: block; width: calc(100% + 36px); height: 132px; margin: -16px -18px 6px; object-fit: cover; border-radius: 10px 10px 0 0; background: var(--line2); }
   .soon { margin-top: 26px; font-size: .9rem; color: var(--muted); }
 </style>
 </head>
@@ -46,11 +47,13 @@
     <h2><i style="background:var(--sun)"></i>Energía solar</h2>
     <div class="list">
       <a class="card item" href="solar-orientacion.html?caso=sur-vs-este-oeste">
+        <img class="thumb" src="/img/solar-640.jpg" alt="" loading="lazy" style="object-position:center 75%">
         <h3>¿Sur o este-oeste? Compara dos tejados <span class="new">NUEVO</span></h3>
         <p>Misma potencia y ciudad, dos orientaciones: producción hora a hora, al año y qué parte coincide con tu consumo.</p>
         <span class="scope">Día medio de cada mes, calibrado con PVGIS 5.3. Sin sombras.</span>
       </a>
       <div class="card item">
+        <img class="thumb" src="/img/solar-640.jpg" alt="" loading="lazy" style="object-position:left 40%">
         <h3><a class="main" href="fotovoltaica.html?tipo=casa">Dimensiona una instalación solar</a></h3>
         <p>Número de placas, cadenas, tensiones con frío y con calor, inversor, protecciones, batería y producción.</p>
         <span class="entries"><a class="chip sun" href="fotovoltaica.html?tipo=casa">Casa</a><a class="chip blue" href="fotovoltaica.html?tipo=nave">Nave o almacén</a><a class="chip violet" href="fotovoltaica.html?tipo=central">Central</a></span>
@@ -63,6 +66,7 @@
     <h2><i style="background:var(--green)"></i>Eólica</h2>
     <div class="list">
       <a class="card item" href="aerogenerador.html">
+        <img class="thumb" src="/img/eolica-640.jpg" alt="" loading="lazy" style="object-position:center 35%">
         <h3>¿Cuánta energía da un aerogenerador según el sitio?</h3>
         <p>Rotor, límite de Betz, multiplicadora y generador. Mar, llanura, colina o bosque, y cómo cambia el viento con la altura.</p>
         <span class="scope">Viento medio con perfil logarítmico; sin estelas entre turbinas.</span>
@@ -74,11 +78,13 @@
     <h2><i style="background:var(--violet)"></i>Líneas eléctricas y seguridad</h2>
     <div class="list">
       <a class="card item" href="campo-magnetico.html">
+        <img class="thumb" src="/img/torre-roja-640.jpg" alt="" loading="lazy" style="object-position:center 30%">
         <h3>¿Cuánto campo magnético llega a tu casa desde una línea de alta tensión?</h3>
         <p>A 10, 100 o 1.000 m de la línea, frente al límite de 100 µT del RD 1066/2001.</p>
         <span class="scope">Tres conductores rectos e infinitos con corrientes típicas; el campo real varía con la carga de la línea.</span>
       </a>
       <a class="card item" href="rayo.html">
+        <img class="thumb" src="/img/rayo-640.jpg" alt="" loading="lazy" style="object-position:center 40%">
         <h3>Cómo cambia la tensión de paso con la distancia a un rayo</h3>
         <p>Un rayo a cámara lenta sobre un árbol: energía, tiempos y cómo baja la tensión entre tus pies al alejarte.</p>
         <span class="scope">Valores de pico estimados con suelo uniforme. No indica una distancia segura: con tormenta, ningún sitio al aire libre lo es.</span>
@@ -90,6 +96,7 @@
     <h2><i style="background:var(--coral)"></i>Máquinas</h2>
     <div class="list">
       <a class="card item" href="motor-v6.html">
+        <img class="thumb" src="/img/motor-640.jpg" alt="" loading="lazy" style="object-position:center 45%">
         <h3>¿Qué cambia en un motor si tocas la compresión o el turbo?</h3>
         <p>De 1 a 12 cilindros: par, potencia, consumo y curva. Después, mételo en un coche y dale una vuelta en circuito.</p>
         <span class="scope">Coeficientes didácticos; no es el mapa de ningún motor real.</span>
@@ -101,6 +108,7 @@
     <h2><i style="background:var(--blue)"></i>Matemáticas para ingeniería</h2>
     <div class="list">
       <a class="card item" href="circulo-unitario.html">
+        <img class="thumb" src="/img/pizza-640.jpg" alt="" loading="lazy" style="object-position:center 50%">
         <h3>¿De dónde sale la onda de la corriente alterna?</h3>
         <p>El círculo unitario: ángulos notables, seno y coseno exactos, y la onda que dibujan al girar.</p>
         <span class="scope">Con lección en PDF.</span>
@@ -110,6 +118,6 @@
 
   <p class="soon">En preparación: caída de tensión en líneas largas y producción eólica al cambiar la altura del buje.</p>
 </main>
-<footer class="site-foot"><div class="wrap"><span>Techqualtium · gratis y sin registro</span><a href="/">Inicio</a><a href="/formulas/">Fórmulas</a><a class="sp" href="/#sobre">Quién está detrás</a></div></footer>
+<footer class="site-foot"><div class="wrap"><span>Techqualtium · gratis y sin registro</span><a href="/">Inicio</a><a href="/formulas/">Fórmulas</a><a class="sp" href="/#sobre">Quién está detrás</a><span class="credits">Fotos en Pexels: <a href="https://www.pexels.com/photo/35105443/">Quang Nguyen Vinh</a>, <a href="https://www.pexels.com/photo/5401190/">David Underland</a>, <a href="https://www.pexels.com/photo/36145462/">Michael Pointner</a>, <a href="https://www.pexels.com/photo/9837044/">Anton Kudryashov</a>, <a href="https://www.pexels.com/photo/32164499/">HH Meddia</a>, <a href="https://www.pexels.com/photo/26968410/">Andres Alaniz</a></span></div></footer>
 </body>
 </html>

@@ -84,3 +84,12 @@ details summary { font-weight: 500; }
 .item .num { font-family: var(--mono); font-weight: 500; font-size: .95rem; color: var(--accent); }
 footer { font-family: var(--mono); font-size: .78rem; letter-spacing: .04em; border-top: 1px solid var(--line); padding-top: 16px; }
 input[type=range] { accent-color: var(--accent); }
+
+/* =================== Banda de ambiente con foto (páginas oscuras) =================== */
+.ambient-dark { position: relative; margin: 14px 0 8px; padding: 38px 20px 20px; border-radius: 6px; overflow: hidden;
+  background: linear-gradient(180deg, rgba(17,19,21,.30) 0%, rgba(17,19,21,.82) 70%, rgba(17,19,21,.95) 100%), var(--img) center / cover; }
+.ambient-dark h1 { margin-top: 0; text-shadow: 0 1px 12px rgba(0,0,0,.5); }
+.ambient-dark .lead { color: #d6d2ca; margin-bottom: 0; }
+.ambient-dark .tabs { border-color: rgba(255,255,255,.18); }
+.photo-credit { position: absolute; right: 10px; top: 8px; font-family: var(--mono, monospace); font-size: .68rem; color: rgba(255,255,255,.75); text-decoration: none; background: rgba(0,0,0,.35); padding: 1px 6px; border-radius: 3px; }
+.photo-credit:hover { color: #fff; }
