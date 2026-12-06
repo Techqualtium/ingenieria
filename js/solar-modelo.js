@@ -212,7 +212,7 @@ const SOLAR = (() => {
   function dibujarDia(cv, series, cons, opts = {}) {
     const g = cv.getContext("2d"), W = cv.width, H = cv.height;
     const f = opts.font || 1, padL = 54 * f, padR = 14 * f, padT = 16 * f, padB = 34 * f;
-    g.clearRect(0, 0, W, H); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+    g.clearRect(0, 0, W, H); g.fillStyle = "#fffdf8"; g.fillRect(0, 0, W, H);
     const max = Math.max(0.1, ...series.flatMap(s => s.v), ...(cons || [])) * 1.12;
     const X = h => padL + h / 24 * (W - padL - padR), Y = v => H - padB - v / max * (H - padT - padB);
     g.strokeStyle = "#e8edf1"; g.lineWidth = 1; g.fillStyle = "#5d6c79"; g.font = `${12 * f}px "IBM Plex Mono", monospace`; g.textAlign = "right"; g.textBaseline = "middle";
@@ -227,14 +227,14 @@ const SOLAR = (() => {
       stepPath(cons); g.strokeStyle = "#0f9d74"; g.lineWidth = 2.5 * f; g.setLineDash([7 * f, 5 * f]); g.stroke(); g.setLineDash([]);
     }
     const smooth = v => { g.beginPath(); for (let i = 0; i <= 48; i++) { const h = i / 2; const k = Math.min(23, Math.floor(h - 0.5 < 0 ? 0 : h - 0.5)); const t = h - 0.5 - k; const a = v[Math.max(0, k)], b = v[Math.min(23, k + 1)]; const y = h < 0.5 ? v[0] : h > 23.5 ? v[23] : a + (b - a) * t; i ? g.lineTo(X(h), Y(y)) : g.moveTo(X(h), Y(y)); } };
-    for (const s of series) { smooth(s.v); g.strokeStyle = s.color; g.lineWidth = 3 * f; g.stroke(); }
+    for (const s of series) { smooth(s.v); g.strokeStyle = s.color; g.lineWidth = 3 * f * (s.w || 1); g.stroke(); }
     if (opts.hora != null) { g.strokeStyle = "rgba(240,165,0,.9)"; g.lineWidth = 2 * f; g.beginPath(); g.moveTo(X(opts.hora), padT); g.lineTo(X(opts.hora), H - padB); g.stroke(); }
   }
 
   function dibujarMeses(cv, series, opts = {}) {
     const g = cv.getContext("2d"), W = cv.width, H = cv.height, f = opts.font || 1;
     const padL = 54 * f, padR = 10 * f, padT = 12 * f, padB = 30 * f;
-    g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#fffdf8"; g.fillRect(0, 0, W, H);
     const max = Math.max(1, ...series.flatMap(s => s.v)) * 1.1;
     const cw = (W - padL - padR) / 12, Y = v => H - padB - v / max * (H - padT - padB);
     g.strokeStyle = "#e8edf1"; g.fillStyle = "#5d6c79"; g.font = `${12 * f}px "IBM Plex Mono", monospace`; g.textAlign = "right"; g.textBaseline = "middle";

@@ -6,7 +6,8 @@
 <title>Simulador de rayo · Techqualtium</title>
 <meta name="description" content="Simulador de rayo a cámara lenta: líder escalonado, conexión y descarga de retorno. Energía, temperatura y cómo cambia la tensión de paso con la distancia.">
 <meta name="theme-color" content="#111315">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap">
 <link rel="stylesheet" href="sim.css">
 <style>
   [hidden] { display: none !important; }
@@ -48,10 +49,12 @@
     .resgrid { grid-template-columns: 1fr; }
   }
 </style>
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" defer></script>
 </head>
 <body>
+<!--tq-head--><header class="tq-head"><div class="tq-in"><a class="tq-brand" href="/" aria-label="Techqualtium, inicio"><svg viewBox="0 0 46 24" aria-hidden="true"><path d="M3 15c4.5-10 9-10 13 0s8.5 10 13 0" fill="none" stroke="#3fc1dc" stroke-width="3" stroke-linecap="round"/><circle cx="37.5" cy="6.5" r="3.3" fill="#f5c518"/></svg><span class="bar"></span><span>techqualtium</span></a><nav class="tq-inline" aria-label="Secciones"><a href="/" data-sec="inicio">Inicio</a><a href="/aprende/" data-sec="aprende">Aprende</a><a href="/ingenieria/" data-sec="simuladores">Simuladores</a><a href="/formulas/" data-sec="formulas">Fórmulas</a><a href="/actualidad/" data-sec="actualidad">Actualidad</a><a href="/laminas/" data-sec="laminas">Láminas y recursos</a><a href="/quien-soy/" data-sec="quien">Quién soy</a></nav><button class="tq-menu-btn" type="button" aria-expanded="false" aria-controls="tq-menu">Menú</button></div><nav id="tq-menu" class="tq-menu" aria-label="Menú" hidden><ul><li><a href="/" data-sec="inicio"><span>Inicio</span></a></li><li><a href="/aprende/" data-sec="aprende"><span>Aprende<small>Rutas cortas desde cero</small></span></a></li><li><a href="/ingenieria/" data-sec="simuladores"><span>Simuladores<small>Cambia una variable y mira qué pasa</small></span></a></li><li><a href="/formulas/" data-sec="formulas"><span>Fórmulas<small>100 fórmulas que creías inútiles</small></span></a></li><li><a href="/actualidad/" data-sec="actualidad"><span>Actualidad<small>La ingeniería detrás de la noticia</small></span></a></li><li><a href="/laminas/" data-sec="laminas"><span>Láminas y recursos<small>Fondos de pantalla, pósteres y fichas</small></span></a></li><li><a href="/quien-soy/" data-sec="quien"><span>Quién soy</span></a></li></ul></nav></header><!--/tq-head-->
 <main class="wide">
-  <div class="top"><a href="./">← Simuladores</a><a href="https://techqualtium.github.io/">Techqualtium</a></div>
   <div class="ambient-dark" style="--img:url(/img/rayo.jpg);background-position:center 40%">
   <a class="photo-credit" href="https://www.pexels.com/photo/9837044/" target="_blank" rel="noopener">Foto: Anton Kudryashov / Pexels</a>
   <h1>Simulador de rayo</h1>
@@ -189,8 +192,6 @@
       </ul>
     </details>
   </section>
-
-  <footer>Gratis y sin registro · <a href="https://techqualtium.github.io/">techqualtium.github.io</a></footer>
 </main>
 
 <script>
@@ -441,5 +442,6 @@ document.querySelectorAll("#viewTabs button").forEach(b => b.onclick = () => {
 });
 makePath(); update();
 </script>
+<!--tq-foot--><footer class="tq-foot"><div class="tq-fin"><nav aria-label="Pie"><a href="/">Inicio</a><a href="/aprende/">Aprende</a><a href="/ingenieria/">Simuladores</a><a href="/formulas/">Fórmulas</a><a href="/actualidad/">Actualidad</a><a href="/laminas/">Láminas y recursos</a><a href="/quien-soy/">Quién soy</a></nav><p class="fine" style="margin:0">Techqualtium · ingeniería explicada con simuladores, gratis y sin registro.</p></div></footer><!--/tq-foot-->
 </body>
 </html>

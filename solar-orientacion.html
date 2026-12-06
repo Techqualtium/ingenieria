@@ -10,9 +10,10 @@
 <meta property="og:description" content="¿Qué orientación solar encaja mejor con tu consumo? Compara dos tejados hora a hora.">
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap">
 <link rel="stylesheet" href="/lab.css">
 <style>
+  :root { --ca: #e0a800; --ca-soft: #fdf1c4; --ca-ink: #7a5d00; --cb: #1d3b6e; --cb-soft: #e6ebf3; }
   .title-row { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 20px; margin: 10px 0 8px; }
   .ambient .crumbs { margin-top: 30px; }
   .title-row h1 { font-size: clamp(1.6rem, 4.4vw, 2.5rem); margin: 0; }
@@ -29,12 +30,12 @@
   }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   @media (max-width: 960px) { .pair { gap: 8px; } }
-  .case { border-top: 4px solid var(--blue); overflow: hidden; }
-  .case.b { border-top-color: var(--coral); }
+  .case { border-top: 4px solid var(--ca); overflow: hidden; }
+  .case.b { border-top-color: var(--cb); }
   .case.locked { box-shadow: 0 0 0 2px var(--line), var(--shadow); }
   .case-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px 8px; }
-  .case-head .badge { font-family: var(--mono); font-weight: 600; font-size: .8rem; color: #fff; background: var(--blue); border-radius: 5px; padding: 1px 7px; }
-  .case.b .case-head .badge { background: var(--coral); }
+  .case-head .badge { font-family: var(--mono); font-weight: 600; font-size: .8rem; color: var(--navy); background: var(--ca); border-radius: 5px; padding: 1px 7px; }
+  .case.b .case-head .badge { background: var(--cb); color: #fff; }
   .case-head h3 { font-size: 1rem; margin: 0; }
   .pin { margin-left: auto; border: 1px solid var(--line); background: #fff; border-radius: 6px; font: inherit; font-size: .76rem; font-weight: 600; padding: 3px 8px; cursor: pointer; color: var(--ink2); white-space: nowrap; }
   .pin.on { background: var(--ink); color: #fff; border-color: var(--ink); }
@@ -52,8 +53,8 @@
   @media (max-width: 960px) { .timebar { grid-template-columns: auto 1fr; } .timebar .mes { grid-column: 1 / -1; } }
   .edit-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 14px; }
   .edit-tabs button { border: 1.5px solid var(--line); background: #fff; border-radius: 8px; padding: 9px; font: inherit; font-weight: 600; font-size: .9rem; cursor: pointer; color: var(--ink2); }
-  .edit-tabs button.on.a { border-color: var(--blue); color: var(--blue); background: var(--blue-soft); }
-  .edit-tabs button.on.b { border-color: var(--coral); color: var(--coral); background: var(--coral-soft); }
+  .edit-tabs button.on.a { border-color: var(--ca); color: var(--ca-ink); background: var(--ca-soft); }
+  .edit-tabs button.on.b { border-color: var(--cb); color: var(--cb); background: var(--cb-soft); }
   .edit-tabs button:disabled { opacity: .5; cursor: not-allowed; }
   .lock { display: flex; align-items: center; gap: 8px; font-size: .88rem; margin: 4px 0 0; cursor: pointer; }
   .lock input { width: 18px; height: 18px; accent-color: var(--ink); }
@@ -63,7 +64,7 @@
   .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: .82rem; color: var(--ink2); padding: 6px 16px 0; }
   .legend i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 6px; border-radius: 2px; }
   .legend i.dash { background: repeating-linear-gradient(90deg, var(--green) 0 6px, transparent 6px 10px); }
-  .legend i.area { height: 10px; width: 14px; background: var(--blue-soft); border: 1px solid #bcd3fb; }
+  .legend i.area { height: 10px; width: 14px; background: var(--ca-soft); border: 1px solid #ecd27a; }
   .chart canvas { display: block; width: 100%; height: 260px; }
   @media (max-width: 960px) { .chart canvas { height: 220px; } }
   .cons-cta { margin: 10px 16px 0; padding: 10px 12px; background: var(--green-soft); border-radius: 8px; font-size: .9rem; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
@@ -100,24 +101,20 @@
   }
   .sticky-sum { display: none; }
   @media (max-width: 960px) {
-    .site-head { position: static; }
+    .tq-head { position: static; }
     .sticky-sum { display: grid; grid-template-columns: 1fr 1fr; position: sticky; top: 0; z-index: 25; background: rgba(255,255,255,.96); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); margin: 0 -20px 10px; padding: 7px 20px; font-family: var(--mono); font-size: .74rem; gap: 8px; }
     .sticky-sum span b { font-weight: 600; }
-    .sticky-sum .sa { color: var(--blue); } .sticky-sum .sb { color: var(--coral); }
+    .sticky-sum .sa { color: var(--ca-ink); } .sticky-sum .sb { color: var(--cb); }
   }
   .partner { background: var(--sun-soft); border: 1px solid #f3d27a; border-radius: 8px; padding: 8px 12px; font-size: .9rem; margin: 0 0 12px; }
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: .9rem; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 50; }
   .toast.show { opacity: 1; }
 </style>
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" defer></script>
 </head>
 <body>
-<header class="site-head">
-  <div class="wrap">
-    <a class="brand" href="/" aria-label="Techqualtium, inicio"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1f6feb"/><path d="M5 17c3 0 3.5-7 6.5-7s3.5 12 6.5 12 3.5-7 6.5-7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="25" cy="8" r="3" fill="#f0a500"/></svg><span>techqual<b>tium</b></span></a>
-    <nav class="site-nav"><a href="/ingenieria/" class="on">Simuladores</a><a href="/formulas/">Fórmulas</a><a href="/#lecciones">Lecciones</a><a href="/#sobre">Quién está detrás</a></nav>
-  </div>
-</header>
-
+<!--tq-head--><header class="tq-head"><div class="tq-in"><a class="tq-brand" href="/" aria-label="Techqualtium, inicio"><svg viewBox="0 0 46 24" aria-hidden="true"><path d="M3 15c4.5-10 9-10 13 0s8.5 10 13 0" fill="none" stroke="#3fc1dc" stroke-width="3" stroke-linecap="round"/><circle cx="37.5" cy="6.5" r="3.3" fill="#f5c518"/></svg><span class="bar"></span><span>techqualtium</span></a><nav class="tq-inline" aria-label="Secciones"><a href="/" data-sec="inicio">Inicio</a><a href="/aprende/" data-sec="aprende">Aprende</a><a href="/ingenieria/" data-sec="simuladores">Simuladores</a><a href="/formulas/" data-sec="formulas">Fórmulas</a><a href="/actualidad/" data-sec="actualidad">Actualidad</a><a href="/laminas/" data-sec="laminas">Láminas y recursos</a><a href="/quien-soy/" data-sec="quien">Quién soy</a></nav><button class="tq-menu-btn" type="button" aria-expanded="false" aria-controls="tq-menu">Menú</button></div><nav id="tq-menu" class="tq-menu" aria-label="Menú" hidden><ul><li><a href="/" data-sec="inicio"><span>Inicio</span></a></li><li><a href="/aprende/" data-sec="aprende"><span>Aprende<small>Rutas cortas desde cero</small></span></a></li><li><a href="/ingenieria/" data-sec="simuladores"><span>Simuladores<small>Cambia una variable y mira qué pasa</small></span></a></li><li><a href="/formulas/" data-sec="formulas"><span>Fórmulas<small>100 fórmulas que creías inútiles</small></span></a></li><li><a href="/actualidad/" data-sec="actualidad"><span>Actualidad<small>La ingeniería detrás de la noticia</small></span></a></li><li><a href="/laminas/" data-sec="laminas"><span>Láminas y recursos<small>Fondos de pantalla, pósteres y fichas</small></span></a></li><li><a href="/quien-soy/" data-sec="quien"><span>Quién soy</span></a></li></ul></nav></header><!--/tq-head-->
 <div class="ambient" style="--img:url(/img/solar.jpg);background-position:center 70%">
   <a class="photo-credit" href="https://www.pexels.com/photo/35105443/" target="_blank" rel="noopener">Foto: Quang Nguyen Vinh / Pexels</a>
   <div class="wrap">
@@ -200,7 +197,7 @@
       <!-- Gráfica del día -->
       <section class="card chart" id="pChart">
         <div class="chart-head"><h3>Cómo se reparte la producción en el día</h3><span class="note" id="chartSub"></span></div>
-        <div class="legend"><span><i style="background:var(--blue)"></i>Caso A</span><span><i style="background:var(--coral)"></i>Caso B</span><span class="cons-box"><i class="dash"></i>Consumo (ejemplo)</span><span class="cons-box"><i class="area"></i>Parte que coincide</span></div>
+        <div class="legend"><span><i style="background:var(--ca)"></i>Caso A</span><span><i style="background:var(--cb)"></i>Caso B</span><span class="cons-box"><i class="dash"></i>Consumo (ejemplo)</span><span class="cons-box"><i class="area"></i>Parte que coincide</span></div>
         <canvas id="cvDay" aria-label="Producción media por horas de los dos casos"></canvas>
         <div class="cons-cta"><span>¿Cuánto aprovecharías en casa?</span><button class="btn btn-sm btn-ghost" id="ctaCons">Añadir un consumo de ejemplo</button></div>
         <p class="note" style="padding:6px 16px 14px;margin:0">Día medio del mes elegido. Potencia media en cada hora (kWh en esa hora = kW medios).</p>
@@ -213,7 +210,7 @@
   <div class="grid2">
     <section class="card months">
       <div class="chart-head"><h3>Producción mes a mes</h3></div>
-      <div class="legend"><span><i style="background:var(--blue)"></i>Caso A</span><span><i style="background:var(--coral)"></i>Caso B</span></div>
+      <div class="legend"><span><i style="background:var(--ca)"></i>Caso A</span><span><i style="background:var(--cb)"></i>Caso B</span></div>
       <canvas id="cvMes" aria-label="Producción mensual de los dos casos"></canvas>
     </section>
     <section class="card pad">
@@ -294,7 +291,7 @@
   </section>
 </main>
 
-<footer class="site-foot"><div class="wrap"><span>Techqualtium · gratis y sin registro</span><a href="/ingenieria/">Todos los simuladores</a><a href="/formulas/">Fórmulas</a><a class="sp" href="/#sobre">Quién está detrás</a></div></footer>
+
 <div class="toast" id="toast">Enlace copiado</div>
 
 <script src="datos/sol-horario.js"></script>
@@ -457,7 +454,7 @@ function drawLive() {
   $("irrA").textContent = ia ? `${hTxt} · ${fmt(ia)} W/m² · ${fmt(R.A.prod[mes][hi], 2)} kW` : `${hTxt} · noche`;
   $("irrB").textContent = ib ? `${hTxt} · ${fmt(ib)} W/m² · ${fmt(R.B.prod[mes][hi], 2)} kW` : `${hTxt} · noche`;
   const pd = fit($("cvDay"));
-  SOLAR.dibujarDia($("cvDay"), [{ v: R.A.prod[mes], color: "#1f6feb", soft: "rgba(31,111,235,.16)" }, { v: R.B.prod[mes], color: "#e5533d", soft: "rgba(229,83,61,.14)" }], R.cons, { hora, font: pd });
+  SOLAR.dibujarDia($("cvDay"), [{ v: R.A.prod[mes], color: "#e0a800", soft: "rgba(245,197,24,.16)" }, { v: R.B.prod[mes], color: "#1d3b6e", soft: "rgba(29,59,110,.14)" }], R.cons, { hora, font: pd });
 }
 function drawAll() {
   $("mesO").textContent = SOLAR.MESES[mes];
@@ -465,7 +462,7 @@ function drawAll() {
   $("chartSub").textContent = `${SOLAR.MESES[mes]} · A ${fmt(dA, 1)} kWh/día · B ${fmt(dB, 1)} kWh/día${R.cons ? ` · consumo ${fmt(R.cons.reduce((a, b) => a + b, 0), 1)} kWh/día` : ""}`;
   drawLive();
   const pm = fit($("cvMes"));
-  SOLAR.dibujarMeses($("cvMes"), [{ v: R.A.mensual, color: "#1f6feb" }, { v: R.B.mensual, color: "#e5533d" }], { font: pm, mes });
+  SOLAR.dibujarMeses($("cvMes"), [{ v: R.A.mensual, color: "#e0a800" }, { v: R.B.mensual, color: "#1d3b6e" }], { font: pm, mes });
 }
 function update() { compute(); syncControls(); texts(); drawAll(); }
 addEventListener("resize", () => drawAll());
@@ -477,5 +474,6 @@ function loop(t) {
 update(); requestAnimationFrame(loop);
 if (document.fonts) document.fonts.ready.then(drawAll);
 </script>
+<!--tq-foot--><footer class="tq-foot"><div class="tq-fin"><nav aria-label="Pie"><a href="/">Inicio</a><a href="/aprende/">Aprende</a><a href="/ingenieria/">Simuladores</a><a href="/formulas/">Fórmulas</a><a href="/actualidad/">Actualidad</a><a href="/laminas/">Láminas y recursos</a><a href="/quien-soy/">Quién soy</a></nav><p class="fine" style="margin:0">Techqualtium · ingeniería explicada con simuladores, gratis y sin registro.</p></div></footer><!--/tq-foot-->
 </body>
 </html>
