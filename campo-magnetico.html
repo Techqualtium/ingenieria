@@ -3,55 +3,95 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Campo magnético bajo una torre de alta tensión · Techqualtium</title>
-<meta name="description" content="Calcula el campo magnético a pie de calle bajo una línea de alta tensión y compáralo con el límite de 100 µT del RD 1066/2001.">
+<title>Campo magnético de una línea de alta tensión · Techqualtium</title>
+<meta name="description" content="¿Cuánto campo magnético llega a tu casa desde una torre de alta tensión? Compáralo con el límite de 100 µT del RD 1066/2001.">
 <meta name="theme-color" content="#111315">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap">
 <link rel="stylesheet" href="sim.css">
+<style>
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 6px; text-align: right; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 500; }
+  tr.cur td { color: var(--accent); }
+  tr.click { cursor: pointer; }
+  h3 { margin: 0 0 10px; font-size: 1.1rem; }
+</style>
 </head>
 <body>
 <main>
   <div class="top"><a href="./">← Simuladores</a><a href="https://techqualtium.github.io/">Techqualtium</a></div>
-  <h1>¿Es peligroso vivir bajo una torre de alta tensión?</h1>
-  <p class="lead">Calculamos el campo magnético a 1 m del suelo (tu altura de pecho, más o menos) y lo comparamos con el límite legal en España: <b>100 µT</b> a 50 Hz.</p>
+  <h1>¿Cuánto campo magnético llega desde una torre de alta tensión?</h1>
+  <p class="lead">Calculamos el campo a 1 m del suelo y lo comparamos con el límite legal en España: <b>100 µT</b> a 50 Hz.</p>
 
-  <canvas id="cv" width="720" height="560" aria-label="Perfil del campo magnético bajo la línea"></canvas>
+  <div class="panel">
+    <div class="ctrl" style="margin-top:0">
+      <label>¿Qué pones cerca de la línea?</label>
+      <div class="presets" id="who">
+        <button data-w="casa" class="on">Una casa</button>
+        <button data-w="persona">Una persona</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="cv" width="720" height="560" aria-label="Torre de alta tensión y perfil del campo magnético"></canvas>
 
   <div class="panel">
     <div class="ctrl">
-      <label for="x">Dónde estás tú <output id="xo"></output></label>
-      <input id="x" type="range" min="-60" max="60" step="1" value="0">
-      <small>0 = justo debajo del cable central. Arrastra para alejarte.</small>
+      <label for="x"><span id="xLabel">Tu casa está a</span> <output id="xo"></output></label>
+      <input id="x" type="range" min="0" max="1000" step="1" value="173">
+      <small>Distancia horizontal al cable central. También puedes tocar el dibujo para mover la casa.</small>
+      <div class="presets" id="dist">
+        <button data-m="0">Debajo</button>
+        <button data-m="10">10 m</button>
+        <button data-m="30">30 m</button>
+        <button data-m="50">50 m</button>
+        <button data-m="100">100 m</button>
+        <button data-m="200">200 m</button>
+        <button data-m="1000">1 km</button>
+      </div>
     </div>
     <div class="ctrl">
-      <label for="I">Corriente por fase <output id="Io"></output></label>
-      <input id="I" type="range" min="50" max="3000" step="50" value="1000">
-      <small>Depende de cuánta electricidad se esté consumiendo. Una línea de 400 kV muy cargada: 1.000-2.000 A.</small>
+      <label>Tipo de línea (valores típicos)</label>
+      <div class="presets" id="lines">
+        <button data-p="1000,15,10" class="on">400 kV</button>
+        <button data-p="600,12,7">220 kV</button>
+        <button data-p="300,10,3">66 kV</button>
+        <button data-p="200,8,1">20 kV de barrio</button>
+      </div>
     </div>
-    <div class="ctrl">
-      <label for="H">Altura de los cables <output id="Ho"></output></label>
-      <input id="H" type="range" min="6" max="40" step="0.5" value="12">
-      <small>El punto más bajo es a mitad de vano (entre dos torres), sobre todo en verano: el cable se dilata y cuelga más.</small>
-    </div>
-    <div class="ctrl">
-      <label for="d">Separación entre fases <output id="do"></output></label>
-      <input id="d" type="range" min="0.5" max="15" step="0.5" value="10">
-    </div>
-    <div class="presets">
-      <button data-p="1500,12,10">400 kV a plena carga</button>
-      <button data-p="600,10,7">220 kV normal</button>
-      <button data-p="300,8,1">20 kV de barrio</button>
-      <button data-p="3000,6,15">Caso imposible</button>
-    </div>
+    <details>
+      <summary>Ajustar la línea a mano</summary>
+      <div class="ctrl">
+        <label for="I">Corriente por fase <output id="Io"></output></label>
+        <input id="I" type="range" min="50" max="3000" step="50" value="1000">
+        <small>Depende de cuánta electricidad se consuma. Una línea de 400 kV muy cargada: 1.500-2.000 A.</small>
+      </div>
+      <div class="ctrl">
+        <label for="H">Altura de los cables <output id="Ho"></output></label>
+        <input id="H" type="range" min="6" max="40" step="0.5" value="15">
+        <small>Lo más bajo es a mitad de vano (entre dos torres), sobre todo en verano, cuando el cable se dilata.</small>
+      </div>
+      <div class="ctrl">
+        <label for="d">Separación entre fases <output id="do"></output></label>
+        <input id="d" type="range" min="0.5" max="15" step="0.5" value="10">
+      </div>
+    </details>
   </div>
 
   <div class="stats">
-    <div class="stat" id="bBox"><b id="b"></b><span>Campo donde estás</span></div>
+    <div class="stat" id="bBox"><b id="b"></b><span id="bTxt">Campo en tu casa</span></div>
     <div class="stat"><b id="pct"></b><span>Del límite legal (100 µT)</span></div>
-    <div class="stat"><b id="bmax"></b><span>Máximo a lo ancho</span></div>
-    <div class="stat"><b id="need"></b><span>Corriente que haría falta para llegar a 100 µT</span></div>
+    <div class="stat"><b id="bmax"></b><span>Máximo, justo debajo</span></div>
+    <div class="stat"><b id="earth"></b><span>Frente al fondo normal de una casa (≈ 0,05 µT)</span></div>
   </div>
   <div class="wow" id="wow"></div>
+
+  <div class="panel">
+    <h3>Valores típicos para esta línea</h3>
+    <table id="tbl"></table>
+    <small style="color:var(--muted)">Toca una fila para ponerte ahí. Más allá de unos cientos de metros el campo de la línea es menor que el de cualquier electrodoméstico de casa.</small>
+  </div>
 
   <details>
     <summary>Para comparar</summary>
@@ -64,9 +104,10 @@
   <details>
     <summary>Fuentes y simplificaciones</summary>
     <ul>
-      <li>Real Decreto 1066/2001, anexo II: nivel de referencia para el público a 50 Hz = 100 µT (5 kV/m de campo eléctrico). Viene de la Recomendación 1999/519/CE.</li>
-      <li>OMS, nota descriptiva n.º 322 y página "Campos electromagnéticos y salud pública" (valores típicos de electrodomésticos).</li>
-      <li>Modelo: tres conductores rectos e infinitos en horizontal, corrientes trifásicas equilibradas desfasadas 120°, ley de Biot-Savart (B = μ₀I / 2πr) sumando fasores. Sin cable de tierra ni corrientes de retorno por el terreno. Es la aproximación estándar de primer orden.</li>
+      <li>Real Decreto 1066/2001, anexo II: nivel de referencia para el público a 50 Hz = 100 µT (5 kV/m de campo eléctrico), de la Recomendación 1999/519/CE.</li>
+      <li>OMS, nota descriptiva n.º 322 y "Campos electromagnéticos y salud pública": valores de electrodomésticos y campo medio en hogares europeos de 0,025-0,07 µT.</li>
+      <li>Modelo: tres conductores rectos e infinitos en horizontal, corrientes trifásicas equilibradas desfasadas 120°, ley de Biot-Savart sumando fasores. Sin cable de tierra ni corrientes de retorno por el terreno. Los tipos de línea usan corrientes, alturas y separaciones típicas, no las de una línea concreta.</li>
+      <li>Las paredes de una casa no frenan el campo magnético de 50 Hz: el valor dentro es prácticamente el mismo que fuera.</li>
     </ul>
   </details>
 
@@ -76,9 +117,13 @@
 <script>
 const $ = id => document.getElementById(id);
 const fmt = (x, d = 1) => x.toLocaleString("es-ES", { maximumFractionDigits: d });
-const MU0_2PI = 2e-7, LIMIT = 100, Y = 1; // T·m/A, µT, altura de medida (m)
+const MU0_2PI = 2e-7, LIMIT = 100, Y = 1;
+let who = "casa";
 
-// Campo eficaz (µT) en (x, Y) por 3 fases horizontales a altura H separadas d
+// Deslizador no lineal: más precisión cerca de la línea (0-1000 m)
+const xOf = s => Math.round(1000 * (s / 1000) ** 2 * 10) / 10;
+const sOf = m => Math.round(1000 * Math.sqrt(m / 1000));
+
 function B(x, I, H, d) {
   let bxr = 0, bxi = 0, byr = 0, byi = 0;
   for (let k = -1; k <= 1; k++) {
@@ -90,90 +135,149 @@ function B(x, I, H, d) {
   }
   return Math.sqrt(bxr * bxr + bxi * bxi + byr * byr + byi * byi) * 1e6;
 }
+const fmtB = b => b >= 1 ? fmt(b, 1) + " µT" : b >= 0.01 ? fmt(b, 3) + " µT" : fmt(b * 1000, 2) + " nT";
+const fmtX = m => m >= 1000 ? fmt(m / 1000, 1) + " km" : fmt(m, m < 10 ? 1 : 0) + " m";
 
 const cv = $("cv"), ctx = cv.getContext("2d");
+let S = {};
 function update() {
-  const x = +$("x").value, I = +$("I").value, H = +$("H").value, d = +$("d").value;
-  $("xo").textContent = (x === 0 ? "debajo" : Math.abs(x) + " m al " + (x < 0 ? "lado izq." : "lado der."));
-  $("Io").textContent = fmt(I, 0) + " A";
-  $("Ho").textContent = fmt(H) + " m";
-  $("do").textContent = fmt(d) + " m";
+  S = { x: xOf(+$("x").value), I: +$("I").value, H: +$("H").value, d: +$("d").value };
+  const casa = who === "casa";
+  $("xLabel").textContent = casa ? "Tu casa está a" : "Estás a";
+  $("xo").textContent = S.x === 0 ? "justo debajo" : fmtX(S.x);
+  $("Io").textContent = fmt(S.I, 0) + " A";
+  $("Ho").textContent = fmt(S.H) + " m";
+  $("do").textContent = fmt(S.d) + " m";
+  $("bTxt").textContent = casa ? "Campo en tu casa" : "Campo donde estás";
 
-  const b = B(x, I, H, d);
-  let bmax = 0;
-  for (let xi = -60; xi <= 60; xi += 0.5) bmax = Math.max(bmax, B(xi, I, H, d));
-  $("b").textContent = fmt(b, b < 1 ? 2 : 1) + " µT";
-  $("pct").textContent = fmt(b / LIMIT * 100, b < 1 ? 2 : 1) + " %";
-  $("bmax").textContent = fmt(bmax) + " µT";
-  $("need").textContent = fmt(I * LIMIT / bmax, 0) + " A";
+  const b = B(S.x, S.I, S.H, S.d), bmax = B(0, S.I, S.H, S.d);
+  $("b").textContent = fmtB(b);
+  $("pct").textContent = fmt(b / LIMIT * 100, b < 1 ? 3 : 1) + " %";
+  $("bmax").textContent = fmtB(bmax);
+  const r = b / 0.05; $("earth").textContent = r >= 1 ? "× " + fmt(r, r < 10 ? 1 : 0) : "÷ " + fmt(1 / Math.max(r, 1e-9), 1);
   $("bBox").className = "stat " + (b > LIMIT ? "bad" : "ok");
   $("wow").innerHTML = b > LIMIT
-    ? "⚠️ Por encima del nivel de referencia. Con alturas y corrientes reales esto no pasa: la normativa de seguridad obliga a que los cables vayan mucho más altos."
-    : `Aquí tienes <b>${fmt(LIMIT / Math.max(b, 1e-6), 0)} veces menos</b> campo que el límite legal. Un secador de pelo pegado a la cabeza puede darte más.`;
-  draw(x, I, H, d, bmax);
+    ? "Por encima del nivel de referencia. Con alturas y corrientes reales esto no pasa: la normativa obliga a que los cables vayan mucho más altos."
+    : `${casa ? "En tu casa" : "Donde estás"} hay <b>${fmt(LIMIT / Math.max(b, 1e-9), 0)} veces menos</b> campo que el límite legal.` +
+      (b < 0.07 ? " Es como el fondo que tiene cualquier casa europea por su propia instalación eléctrica (0,025-0,07 µT según la OMS)." : "");
+
+  const rows = [0, 10, 30, 50, 100, 200, 500, 1000];
+  $("tbl").innerHTML = `<tr><th>${casa ? "Casa a" : "Persona a"}</th><th>Campo</th><th>% del límite</th></tr>` + rows.map(m => {
+    const v = B(m, S.I, S.H, S.d);
+    return `<tr class="click ${Math.abs(m - S.x) < 0.6 ? "cur" : ""}" data-m="${m}"><td>${m === 0 ? "debajo" : fmtX(m)}</td><td>${fmtB(v)}</td><td>${fmt(v, 3)} %</td></tr>`;
+  }).join("");
+  document.querySelectorAll("#tbl tr.click").forEach(r => r.onclick = () => { $("x").value = sOf(+r.dataset.m); update(); });
+  draw(b);
 }
 
-function draw(xu, I, H, d, bmax) {
-  const W = cv.width, Hc = cv.height;
+// ---------- Dibujo ----------
+// escala horizontal adaptativa: siempre se ven la torre entera y el punto elegido
+function geom() {
+  const W = cv.width, range = Math.max(40, S.x * 1.25), armW = Math.max(S.d + 1.5, 4);
+  const pxm = (W - 60) / (range + armW), TX = 20 + armW * pxm;
+  return { range, TX, pxm, armW };
+}
+function draw(bNow) {
+  const W = cv.width, Hc = cv.height, GY = 330;
   ctx.fillStyle = "#0c0e10"; ctx.fillRect(0, 0, W, Hc);
-  const groundY = 330, mPx = (groundY - 60) / (Math.max(H, 8) * 1.25); // escala vertical automática
-  const xPx = m => W / 2 + m * (W / 120);
-  // torre esquemática
-  ctx.strokeStyle = "#3b4a63"; ctx.lineWidth = 3;
-  const topY = groundY - H * mPx;
-  ctx.beginPath(); ctx.moveTo(W / 2 - 30, groundY); ctx.lineTo(W / 2 - 6, topY - 30); ctx.lineTo(W / 2 + 6, topY - 30); ctx.lineTo(W / 2 + 30, groundY); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(xPx(-d) - 12, topY - 12); ctx.lineTo(xPx(d) + 12, topY - 12); ctx.stroke();
-  // conductores
-  [-1, 0, 1].forEach((k, i) => {
-    ctx.fillStyle = ["#cf7b68", "#c9a063", "#8fb0c4"][i];
-    ctx.beginPath(); ctx.arc(xPx(k * d), topY, 10, 0, 7); ctx.fill();
-  });
-  ctx.fillStyle = "#94a3b8"; ctx.font = "bold 26px system-ui";
-  ctx.fillText(fmt(H) + " m", W / 2 + 36, (topY + groundY) / 2);
-  // suelo
-  ctx.fillStyle = "#132016"; ctx.fillRect(0, groundY, W, Hc - groundY);
-  // persona
-  const px = xPx(xu);
-  ctx.fillStyle = "#e8edf5";
-  const ph = Math.max(1.75 * mPx, 30);
-  ctx.beginPath(); ctx.arc(px, groundY - ph, 8, 0, 7); ctx.fill();
-  ctx.fillRect(px - 4, groundY - ph + 6, 8, ph - 6);
+  // escala horizontal adaptativa: siempre se ve la torre y el punto elegido
+  const { range, TX, pxm, armW } = geom();
+  const xPx = m => TX + m * pxm;
+  const mPx = (GY - 70) / Math.max(S.H + 12, 26);
+  const yPx = h => GY - h * mPx;
 
-  // gráfica del campo: banda inferior
-  ctx.font = "bold 22px system-ui";
-  const gTop = groundY + 40, gBot = Hc - 16, scale = Math.max(bmax * 1.15, 5);
+  // torre de celosía
+  const topH = S.H + 8, armH = S.H + 2, halfB = 3.5, halfT = 1.2;
+  ctx.strokeStyle = "#6d7680"; ctx.lineWidth = 2;
+  const legL = m => TX - (halfB - (halfB - halfT) * m / topH) * mPx;
+  const legR = m => TX + (halfB - (halfB - halfT) * m / topH) * mPx;
+  ctx.beginPath(); ctx.moveTo(legL(0), GY); ctx.lineTo(legL(topH), yPx(topH)); ctx.moveTo(legR(0), GY); ctx.lineTo(legR(topH), yPx(topH)); ctx.stroke();
+  ctx.lineWidth = 1;
+  for (let m = 0; m < topH; m += 3) {
+    ctx.beginPath(); ctx.moveTo(legL(m), yPx(m)); ctx.lineTo(legR(m + 3), yPx(m + 3)); ctx.moveTo(legR(m), yPx(m)); ctx.lineTo(legL(m + 3), yPx(m + 3)); ctx.stroke();
+  }
+  // crucetas
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(TX - armW * pxm, yPx(armH)); ctx.lineTo(TX + armW * pxm, yPx(armH)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(TX - armW * pxm, yPx(armH)); ctx.lineTo(TX, yPx(topH)); ctx.lineTo(TX + armW * pxm, yPx(armH)); ctx.stroke();
+  // aisladores y conductores
+  [-1, 0, 1].forEach((k, i) => {
+    const cx = xPx(k * S.d);
+    ctx.strokeStyle = "#9aa3ad"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(cx, yPx(armH)); ctx.lineTo(cx, yPx(S.H)); ctx.stroke();
+    ctx.fillStyle = ["#cf7b68", "#c9a063", "#8fb0c4"][i];
+    ctx.beginPath(); ctx.arc(cx, yPx(S.H), 7, 0, 7); ctx.fill();
+  });
+  ctx.fillStyle = "#9b978e"; ctx.font = "20px 'IBM Plex Mono', monospace";
+  ctx.fillText(fmt(S.H) + " m", TX + armW * pxm + 10, yPx(S.H) + 6);
+
+  // suelo
+  ctx.fillStyle = "#1a1f1b"; ctx.fillRect(0, GY, W, Hc - GY);
+  ctx.strokeStyle = "#3a3f44"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, GY); ctx.lineTo(W, GY); ctx.stroke();
+
+  // casa o persona
+  const px = xPx(S.x);
+  if (who === "casa") {
+    const w = 64, h = 46;
+    ctx.fillStyle = "#cfc8bb"; ctx.fillRect(px - w / 2, GY - h, w, h);
+    ctx.fillStyle = "#8a5a44"; ctx.beginPath(); ctx.moveTo(px - w / 2 - 8, GY - h); ctx.lineTo(px, GY - h - 30); ctx.lineTo(px + w / 2 + 8, GY - h); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#3a3f44"; ctx.fillRect(px - 8, GY - 24, 16, 24);
+    ctx.fillStyle = "#8fb0c4"; ctx.fillRect(px - 26, GY - 36, 12, 12); ctx.fillRect(px + 14, GY - 36, 12, 12);
+  } else {
+    ctx.save(); ctx.translate(px, GY);
+    ctx.strokeStyle = "#e7e3db"; ctx.fillStyle = "#e7e3db"; ctx.lineWidth = 5; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.arc(0, -62, 8, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0, -53); ctx.lineTo(0, -26); ctx.moveTo(0, -47); ctx.lineTo(-11, -32); ctx.moveTo(0, -47); ctx.lineTo(11, -32);
+    ctx.moveTo(0, -26); ctx.lineTo(-8, 0); ctx.moveTo(0, -26); ctx.lineTo(8, 0); ctx.stroke();
+    ctx.restore();
+  }
+  // cota de distancia
+  if (S.x > 0) {
+    ctx.strokeStyle = "#c9a063"; ctx.lineWidth = 1.5; ctx.setLineDash([5, 5]);
+    ctx.beginPath(); ctx.moveTo(TX, GY + 14); ctx.lineTo(px, GY + 14); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = "#c9a063"; ctx.font = "bold 20px 'IBM Plex Mono', monospace";
+    const lbl = fmtX(S.x); ctx.fillText(lbl, (TX + px) / 2 - ctx.measureText(lbl).width / 2, GY + 36);
+  }
+
+  // perfil del campo
+  const gTop = GY + 72, gBot = Hc - 36;
+  const bmax = B(0, S.I, S.H, S.d), scale = Math.max(bmax * 1.15, 5);
   const yOf = v => gBot - Math.min(v, scale) / scale * (gBot - gTop);
+  ctx.font = "18px 'IBM Plex Mono', monospace";
   if (LIMIT <= scale) {
-    ctx.strokeStyle = "#cf7b68"; ctx.setLineDash([6, 6]); ctx.lineWidth = 2;
+    ctx.strokeStyle = "#cf7b68"; ctx.setLineDash([6, 6]); ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(0, yOf(LIMIT)); ctx.lineTo(W, yOf(LIMIT)); ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle = "#cf7b68"; ctx.fillText("Límite 100 µT", 10, yOf(LIMIT) - 8);
   } else {
-    ctx.fillStyle = "#cf7b68"; ctx.fillText(`Límite 100 µT: muy por encima (gráfica hasta ${fmt(scale, 0)} µT)`, 10, groundY + 28);
+    ctx.fillStyle = "#cf7b68"; ctx.fillText(`Límite 100 µT: muy por encima (gráfica hasta ${fmt(scale, 0)} µT)`, 10, Hc - 6);
   }
-  ctx.strokeStyle = "#c9a063"; ctx.lineWidth = 3; ctx.beginPath();
-  for (let m = -60; m <= 60; m += 0.5) {
-    const v = B(m, I, H, d);
-    m === -60 ? ctx.moveTo(xPx(m), yOf(v)) : ctx.lineTo(xPx(m), yOf(v));
+  ctx.strokeStyle = "#c9a063"; ctx.lineWidth = 2.5; ctx.beginPath();
+  for (let i = 0; i <= 300; i++) {
+    const m = range * i / 300, v = B(m, S.I, S.H, S.d);
+    i ? ctx.lineTo(xPx(m), yOf(v)) : ctx.moveTo(xPx(m), yOf(v));
   }
   ctx.stroke();
-  ctx.fillStyle = "#c9a063"; ctx.beginPath(); ctx.arc(px, yOf(B(xu, I, H, d)), 10, 0, 7); ctx.fill();
+  ctx.fillStyle = "#c9a063"; ctx.beginPath(); ctx.arc(px, yOf(bNow), 8, 0, 7); ctx.fill();
+  ctx.fillStyle = "#e7e3db"; ctx.font = "bold 20px 'IBM Plex Mono', monospace";
+  const t = fmtB(bNow), tw = ctx.measureText(t).width;
+  ctx.fillText(t, Math.min(W - tw - 8, Math.max(8, px - tw / 2)), yOf(bNow) - 14);
 }
 
-// tocar/arrastrar sobre el dibujo para moverte
+// tocar el dibujo para moverse
 function moveTo(ev) {
-  const rect = cv.getBoundingClientRect();
-  const m = Math.round(((ev.clientX - rect.left) / rect.width - .5) * 120);
-  $("x").value = Math.max(-60, Math.min(60, m)); update();
+  const rect = cv.getBoundingClientRect(), W = cv.width, { TX, pxm } = geom();
+  const m = Math.max(0, Math.min(1000, ((ev.clientX - rect.left) / rect.width * W - TX) / pxm));
+  $("x").value = sOf(m); update();
 }
-let dragging = false;
-cv.addEventListener("pointerdown", e => { dragging = true; moveTo(e); });
-cv.addEventListener("pointermove", e => dragging && moveTo(e));
-window.addEventListener("pointerup", () => dragging = false);
+cv.addEventListener("pointerdown", moveTo);
+
 document.querySelectorAll("input").forEach(el => el.addEventListener("input", update));
-document.querySelectorAll(".presets button").forEach(b => b.onclick = () => {
-  const [i, h, dd] = b.dataset.p.split(",");
-  $("I").value = i; $("H").value = h; $("d").value = dd; update();
+const group = (sel, fn) => document.querySelectorAll(sel + " button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(sel + " button").forEach(x => x.classList.toggle("on", x === b)); fn(b); update();
 });
+group("#who", b => who = b.dataset.w);
+group("#dist", b => $("x").value = sOf(+b.dataset.m));
+group("#lines", b => { const [i, h, dd] = b.dataset.p.split(","); $("I").value = i; $("H").value = h; $("d").value = dd; });
 update();
 </script>
 </body>
