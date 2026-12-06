@@ -23,6 +23,8 @@
   .go small { color: var(--muted); }
 </style>
 <link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/teoria.css">
+<script src="/teoria.js" defer></script>
 <script src="/site.js" defer></script>
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -38,6 +40,60 @@
   <p class="lead">Motor de gasolina de 4 tiempos en V. Toca compresión, presión de admisión, mezcla o avance y mira qué pasa con el par, la potencia y el consumo.</p>
   </div>
 
+  <!--teoria--><section class="teoria" id="teoria" aria-labelledby="t-title"><div class="t-in">
+  <p class="t-kick">Antes de simular: la teoría</p>
+  <h2 id="t-title">Cómo un motor de gasolina convierte combustible en par</h2>
+  <p class="t-lead">Antes de tocar los deslizadores, esto es lo que calcula el banco de motor: los cuatro tiempos, la cilindrada, cuánto aire y gasolina entran, qué parte de la energía se convierte en trabajo, qué se pierde por el camino y por qué el par y la potencia tienen la curva que tienen. Todos los números son los del V6 con el que arranca el simulador.</p>
+  <div class="t-actions"><a class="t-btn t-pdf" href="/formulas/lecciones/motor.pdf" target="_blank" rel="noopener">Descargar la teoría en PDF</a><a class="t-btn t-skip" href="#simulador">Saltar teoría e ir al simulador ↓</a></div>
+  <p class="t-meta">PDF de 9 páginas · El motor de gasolina. Si te saltas la teoría, el simulador te lo recordará.</p>
+  <nav class="t-toc" aria-label="Contenido de la teoría"><b>En esta teoría</b><ol><li><a href="#t-1">Los cuatro tiempos</a></li><li><a href="#t-2">Cilindrada y velocidad del pistón</a></li><li><a href="#t-3">El aire y la gasolina que entran</a></li><li><a href="#t-4">Qué parte se convierte en trabajo</a></li><li><a href="#t-5">Lo que se pierde: rozamiento y bombeo</a></li><li><a href="#t-6">La curva de par y potencia</a></li></ol></nav>
+  <h3 id="t-1"><span class="n">1</span>Los cuatro tiempos</h3>
+<p>Cada cilindro repite un ciclo de cuatro tiempos: <b>admisión</b> (el pistón baja y entra aire con gasolina), <b>compresión</b> (sube y la aprieta), <b>explosión</b> (la bujía la enciende y la presión empuja el pistón hacia abajo) y <b>escape</b> (sube y expulsa los gases). Solo la explosión da trabajo.</p>
+<p>Un ciclo completo necesita <b>dos vueltas</b> de cigüeñal (720°). Por eso:</p>
+<div class="t-eq">ciclos por segundo = rpm ÷ 120 &nbsp;&nbsp; a 3.000 rpm → 25 ciclos por segundo en cada cilindro</div>
+<p>Con 6 cilindros, las explosiones se reparten a lo largo de esos 720°: hay una cada 720 ÷ 6 = <b>120°</b>. Más cilindros dan un empuje más continuo y un motor más suave.</p><h3 id="t-2"><span class="n">2</span>Cilindrada y velocidad del pistón</h3>
+<p>El motor de arranque es un V6 con diámetro de 86 mm y carrera de 86 mm (las dos medidas iguales: motor «cuadrado»). La cilindrada es el volumen que barren todos los pistones:</p>
+<div class="t-eq">V = cilindros × π/4 × diámetro² × carrera = 6 × π/4 × 0,086² × 0,086 = 0,002997 m³ = <b>3,0 litros</b></div>
+<p>El pistón recorre la carrera dos veces por vuelta. Su velocidad media:</p>
+<div class="t-eq">v = 2 × carrera × rpm ÷ 60 = 2 × 0,086 × 3.000 ÷ 60 = <b>8,6 m/s</b></div>
+<p>Por encima de unos 20 m/s el rozamiento y el desgaste se disparan: por eso el simulador marca ese valor en rojo. Un motor de carrera corta puede girar más rápido con la misma velocidad de pistón.</p><h3 id="t-3"><span class="n">3</span>El aire y la gasolina que entran</h3>
+<p>Un motor es, sobre todo, una bomba de aire: la gasolina se añade en proporción al aire que entra.</p>
+<p><b>1. Densidad del aire</b> con presión de admisión de 0,95 bar y 25 °C (gas ideal):</p>
+<div class="t-eq">ρ = p ÷ (R × T) = 95.000 ÷ (287,05 × 298,15) = <b>1,110 kg/m³</b></div>
+<p><b>2. Llenado.</b> El cilindro nunca se llena del todo. El llenado (VE) tiene su pico de 0,90 a 3.800 rpm y baja a los lados. A 3.000 rpm:</p>
+<div class="t-eq">VE = 0,90 × (1 − 0,45 × ((3.000 − 3.800) ÷ 4.500)²) = <b>0,887</b></div>
+<p><b>3. Aire por segundo:</b> 1,110 × 0,002997 × 25 × 0,887 = <b>73,8 g/s</b>.</p>
+<p><b>4. Gasolina.</b> La mezcla perfecta (λ = 1) es 14,7 kg de aire por cada kg de gasolina: 73,8 ÷ 14,7 = <b>5,02 g/s</b>, que son <b>24,3 L/h</b> (densidad 0,745 kg/L).</p>
+<p><b>5. Energía que entra:</b> 5,02 g/s × 43 MJ/kg = <b>215,9 kW</b>.</p><h3 id="t-4"><span class="n">4</span>Qué parte se convierte en trabajo</h3>
+<p>El ciclo Otto ideal dice cuánto puede aprovechar como máximo un motor según su relación de compresión r:</p>
+<div class="t-eq">η<sub>Otto</sub> = 1 − r<sup>(1 − 1,32)</sup> = 1 − 10,5<sup>−0,32</sup> = <b>52,9 %</b></div>
+<p>Un motor real no llega: hay calor que se escapa por las paredes, la combustión no es instantánea… El modelo multiplica por 0,66: 52,9 % × 0,66 = 34,9 %. Trabajo de los gases sobre los pistones:</p>
+<div class="t-eq">potencia indicada = 215,9 kW × 0,349 = <b>75,3 kW</b></div>
+<ul><li><b>Más compresión, más rendimiento:</b> con 9:1 el par a 3.000 rpm baja a 203,7 Nm; con 12:1 sube a 223,4 Nm. El límite es el <b>picado</b>: la mezcla explota sola antes de tiempo.</li>
+<li><b>Mezcla rica (λ &lt; 1):</b> entra más gasolina, pero no hay aire para quemarla. Con λ = 0,90 el par sigue en 214,5 Nm y el consumo sube de 24,3 a 27,0 L/h.</li>
+<li><b>Retrasar la chispa</b> respecto al momento óptimo (MBT) protege del picado pero pierde trabajo: con 10° de retraso, 0,97 del trabajo y 207,3 Nm.</li></ul><h3 id="t-5"><span class="n">5</span>Lo que se pierde: rozamiento y bombeo</h3>
+<p>Parte del trabajo se gasta en mover el propio motor. Se expresa como una presión media que «resta»:</p>
+<ul><li><b>Rozamiento</b> (crece con la velocidad del pistón): 0,55 + 0,035 × 8,6 + 0,0015 × 8,6² = <b>0,962 bar</b>.</li>
+<li><b>Bombeo</b> (el pistón aspira contra la mariposa medio cerrada y empuja el escape): 1,05 − 0,95 = <b>0,10 bar</b>.</li></ul>
+<div class="t-eq">pérdidas = (0,962 + 0,10) × 10⁵ × 0,002997 × 25 = <b>7,96 kW</b></div>
+<p>Potencia en el cigüeñal: 75,3 − 7,96 = <b>67,4 kW = 91,6 CV</b>. El par es la potencia dividida por la velocidad de giro:</p>
+<div class="t-eq">ω = 2π × 3.000 ÷ 60 = 314,2 rad/s &nbsp;&nbsp; par = 67.379 ÷ 314,2 = <b>214,5 Nm</b></div>
+<p>De los 215,9 kW de gasolina solo 67,4 kW salen por el cigüeñal: un <b>31 %</b>. El consumo específico es 5,02 g/s × 3.600 ÷ 67,4 kW = <b>268 g/kWh</b>. Con el pedal a medias (0,5 bar) el bombeo crece, el par cae a 90 Nm y el consumo específico sube a 336 g/kWh: por eso un motor grande gasta más en ciudad.</p><h3 id="t-6"><span class="n">6</span>La curva de par y potencia</h3>
+<p>Repitiendo el cálculo para cada régimen sale la curva del simulador:</p>
+<ul><li><b>Par máximo: 215 Nm a 3.400 rpm.</b> Cerca del pico de llenado.</li>
+<li><b>Potencia máxima: 111 kW (151 CV) a 6.000 rpm.</b> Potencia = par × velocidad: aunque el par ya baja, el motor gira más rápido.</li>
+<li>Por encima de 6.000 rpm el llenado cae y el rozamiento crece con el cuadrado de la velocidad del pistón (17,2 m/s a 6.000 rpm): la potencia baja.</li></ul>
+<figure style="margin:12px 0 16px"><svg viewBox="0 0 640 320" role="img" aria-label="Curva de par y potencia del motor V6 de 3,0 litros del simulador" style="width:100%;height:auto;display:block;font-family:IBM Plex Sans,sans-serif;background:#fffdf8;border:1px solid #ddd6c8;border-radius:6px"><line x1="58" x2="582" y1="280.0" y2="280.0" stroke="#e5dfd2"/><text x="50" y="284.0" text-anchor="end" font-size="12" fill="#8a6a00">0</text><text x="590" y="284.0" font-size="12" fill="#1d3b6e">0</text><line x1="58" x2="582" y1="230.8" y2="230.8" stroke="#e5dfd2"/><text x="50" y="234.8" text-anchor="end" font-size="12" fill="#8a6a00">50</text><text x="590" y="234.8" font-size="12" fill="#1d3b6e">40</text><line x1="58" x2="582" y1="181.6" y2="181.6" stroke="#e5dfd2"/><text x="50" y="185.6" text-anchor="end" font-size="12" fill="#8a6a00">100</text><text x="590" y="185.6" font-size="12" fill="#1d3b6e">80</text><line x1="58" x2="582" y1="132.4" y2="132.4" stroke="#e5dfd2"/><text x="50" y="136.4" text-anchor="end" font-size="12" fill="#8a6a00">150</text><text x="590" y="136.4" font-size="12" fill="#1d3b6e">120</text><line x1="58" x2="582" y1="83.2" y2="83.2" stroke="#e5dfd2"/><text x="50" y="87.2" text-anchor="end" font-size="12" fill="#8a6a00">200</text><text x="590" y="87.2" font-size="12" fill="#1d3b6e">160</text><line x1="58" x2="582" y1="34.0" y2="34.0" stroke="#e5dfd2"/><text x="50" y="38.0" text-anchor="end" font-size="12" fill="#8a6a00">250</text><text x="590" y="38.0" font-size="12" fill="#1d3b6e">200</text><text x="72.6" y="298" text-anchor="middle" font-size="12" fill="#5f6873">1.000</text><text x="145.3" y="298" text-anchor="middle" font-size="12" fill="#5f6873">2.000</text><text x="218.1" y="298" text-anchor="middle" font-size="12" fill="#5f6873">3.000</text><text x="290.9" y="298" text-anchor="middle" font-size="12" fill="#5f6873">4.000</text><text x="363.7" y="298" text-anchor="middle" font-size="12" fill="#5f6873">5.000</text><text x="436.4" y="298" text-anchor="middle" font-size="12" fill="#5f6873">6.000</text><text x="509.2" y="298" text-anchor="middle" font-size="12" fill="#5f6873">7.000</text><text x="582.0" y="298" text-anchor="middle" font-size="12" fill="#5f6873">8.000</text><line x1="58" x2="582" y1="280" y2="280" stroke="#8a929b"/><text x="320.0" y="314" text-anchor="middle" font-size="12.5" fill="#34404d">Revoluciones (rpm)</text><text x="14" y="24" font-size="12.5" fill="#8a6a00">Par (Nm)</text><text x="626" y="24" text-anchor="end" font-size="12.5" fill="#1d3b6e">Potencia (CV)</text><path d="M58.0 105.8 L65.3 103.0 L72.6 100.2 L79.8 97.6 L87.1 95.1 L94.4 92.7 L101.7 90.4 L108.9 88.2 L116.2 86.1 L123.5 84.2 L130.8 82.3 L138.1 80.6 L145.3 79.0 L152.6 77.5 L159.9 76.1 L167.2 74.8 L174.4 73.6 L181.7 72.6 L189.0 71.6 L196.3 70.8 L203.6 70.1 L210.8 69.5 L218.1 69.0 L225.4 68.6 L232.7 68.3 L239.9 68.1 L247.2 68.1 L254.5 68.2 L261.8 68.3 L269.1 68.6 L276.3 69.0 L283.6 69.5 L290.9 70.1 L298.2 70.9 L305.4 71.7 L312.7 72.7 L320.0 73.8 L327.3 74.9 L334.6 76.2 L341.8 77.7 L349.1 79.2 L356.4 80.8 L363.7 82.6 L370.9 84.4 L378.2 86.4 L385.5 88.5 L392.8 90.7 L400.1 93.0 L407.3 95.4 L414.6 97.9 L421.9 100.6 L429.2 103.3 L436.4 106.2 L443.7 109.2 L451.0 112.2 L458.3 115.5 L465.6 118.8 L472.8 122.2 L480.1 125.7 L487.4 129.4 L494.7 133.2 L501.9 137.0 L509.2 141.0 L516.5 145.1 L523.8 149.3 L531.1 153.7 L538.3 158.1 L545.6 162.6 L552.9 167.3 L560.2 172.1 L567.4 177.0 L574.7 182.0 L582.0 187.1" fill="none" stroke="#d9a800" stroke-width="3.5"/><path d="M58.0 255.2 L65.3 251.6 L72.6 248.0 L79.8 244.3 L87.1 240.5 L94.4 236.7 L101.7 232.8 L108.9 228.8 L116.2 224.8 L123.5 220.8 L130.8 216.7 L138.1 212.6 L145.3 208.5 L152.6 204.3 L159.9 200.2 L167.2 196.0 L174.4 191.9 L181.7 187.7 L189.0 183.6 L196.3 179.5 L203.6 175.4 L210.8 171.3 L218.1 167.3 L225.4 163.4 L232.7 159.4 L239.9 155.6 L247.2 151.8 L254.5 148.0 L261.8 144.4 L269.1 140.8 L276.3 137.3 L283.6 133.9 L290.9 130.6 L298.2 127.4 L305.4 124.3 L312.7 121.3 L320.0 118.5 L327.3 115.8 L334.6 113.2 L341.8 110.7 L349.1 108.4 L356.4 106.3 L363.7 104.3 L370.9 102.5 L378.2 100.8 L385.5 99.3 L392.8 98.0 L400.1 96.9 L407.3 96.0 L414.6 95.3 L421.9 94.8 L429.2 94.5 L436.4 94.4 L443.7 94.5 L451.0 94.9 L458.3 95.5 L465.6 96.3 L472.8 97.4 L480.1 98.8 L487.4 100.4 L494.7 102.3 L501.9 104.4 L509.2 106.9 L516.5 109.6 L523.8 112.6 L531.1 115.9 L538.3 119.4 L545.6 123.4 L552.9 127.6 L560.2 132.1 L567.4 137.0 L574.7 142.2 L582.0 147.7" fill="none" stroke="#1d3b6e" stroke-width="3"/><circle cx="247.2" cy="68.1" r="5" fill="#8a6a00"/><text x="247.2" y="56.1" text-anchor="middle" font-size="12.5" fill="#8a6a00" font-weight="600">par máx. 215 Nm a 3.400 rpm</text><circle cx="436.4" cy="94.4" r="5" fill="#1d3b6e"/><text x="436.4" y="82.4" text-anchor="middle" font-size="12.5" fill="#1d3b6e" font-weight="600">151 CV a 6.000 rpm</text></svg></figure>
+<div class="t-key"><p><b>Ojo:</b> los coeficientes del modelo (curva de llenado, rozamiento, bombeo, factor 0,66) son <b>didácticos</b>. Dan valores realistas en orden de magnitud, pero no son el mapa de ningún motor real.</p></div>
+  <details class="t-src"><summary>Fuentes y límites del modelo</summary><ul><li>Heywood, <i>Internal Combustion Engine Fundamentals</i> (2.ª ed., 2018): ciclo Otto, presiones medias efectivas, rozamiento y bombeo.</li>
+<li>Gas ideal con R = 287,05 J/(kg·K). Relación estequiométrica de la gasolina 14,7:1. Poder calorífico inferior supuesto: 43 MJ/kg. Densidad de la gasolina: 0,745 kg/L.</li>
+<li>Rendimiento: 1 − r^(1−1,32) × 0,66 de corrección real × penalización por retraso de encendido (1 − 0,0003 × retraso²). La mezcla rica no da energía extra.</li>
+<li>Rozamiento: 0,55 + 0,035·v + 0,0015·v² bar (v = velocidad media del pistón). Bombeo: escape (1,05 bar, más si hay turbo) menos admisión.</li>
+<li>Llenado ilustrativo con pico a 3.800 rpm. Coeficientes didácticos, no de un motor concreto.</li></ul></details>
+  <div class="t-end"><span>¿Listo? Ahora tócalo tú.</span><a class="t-btn t-go" href="#simulador">Ir al simulador ↓</a></div>
+</div></section>
+<div id="simulador" class="sim-start"></div>
+<div class="t-skipped" id="t-skipped" role="status" hidden><span>Te has saltado la teoría.</span><a href="#teoria">Leer la teoría ↑</a><a href="/formulas/lecciones/motor.pdf" target="_blank" rel="noopener">Descargar el PDF</a><button type="button" aria-label="Cerrar aviso">×</button></div><!--/teoria-->
   <canvas id="cv" width="720" height="340" aria-label="Animación de los pistones"></canvas>
   <p style="color:var(--muted);font-size:.85rem;margin:6px 2px 0" id="slow"></p>
 
@@ -62,17 +118,6 @@
   <div class="panel grid2" id="ctrls"></div>
 
   <div class="wow">Los coeficientes de este modelo (curva de llenado, fricción, bombeo, pérdidas) son <b>didácticos</b>: dan valores realistas en orden de magnitud, pero no son los mapas de ningún motor real.</div>
-
-  <details>
-    <summary>Cómo calcula</summary>
-    <ul>
-      <li>Aire que entra: densidad (presión de admisión y temperatura, gas ideal) × cilindrada × ciclos por segundo × llenado (VE). La VE sigue una curva con pico a 3.800 rpm.</li>
-      <li>Gasolina = aire / (14,7 × λ). Energía = gasolina × 43 MJ/kg.</li>
-      <li>Rendimiento: ciclo Otto ideal 1 − r^(1−1,32), × 0,66 de corrección real, × penalización por retrasar el encendido respecto al óptimo (MBT). La mezcla rica no da energía extra.</li>
-      <li>Pérdidas: fricción (crece con la velocidad del pistón) + bombeo (diferencia entre escape y admisión).</li>
-      <li>Potencia = indicada − pérdidas. Par = potencia / ω.</li>
-    </ul>
-  </details>
 </main>
 
 <script>
