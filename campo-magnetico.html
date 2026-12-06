@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Campo magnético bajo una torre de alta tensión · Techqualtium</title>
 <meta name="description" content="Calcula el campo magnético a pie de calle bajo una línea de alta tensión y compáralo con el límite de 100 µT del RD 1066/2001.">
-<meta name="theme-color" content="#0b0f17">
+<meta name="theme-color" content="#111315">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap">
 <link rel="stylesheet" href="sim.css">
 </head>
 <body>
 <main>
   <div class="top"><a href="./">← Simuladores</a><a href="https://techqualtium.github.io/">Techqualtium</a></div>
-  <h1>🗼 ¿Es peligroso vivir bajo una torre de alta tensión?</h1>
+  <h1>¿Es peligroso vivir bajo una torre de alta tensión?</h1>
   <p class="lead">Calculamos el campo magnético a 1 m del suelo (tu altura de pecho, más o menos) y lo comparamos con el límite legal en España: <b>100 µT</b> a 50 Hz.</p>
 
   <canvas id="cv" width="720" height="560" aria-label="Perfil del campo magnético bajo la línea"></canvas>
@@ -114,7 +115,7 @@ function update() {
 
 function draw(xu, I, H, d, bmax) {
   const W = cv.width, Hc = cv.height;
-  ctx.fillStyle = "#070a10"; ctx.fillRect(0, 0, W, Hc);
+  ctx.fillStyle = "#0c0e10"; ctx.fillRect(0, 0, W, Hc);
   const groundY = 330, mPx = (groundY - 60) / (Math.max(H, 8) * 1.25); // escala vertical automática
   const xPx = m => W / 2 + m * (W / 120);
   // torre esquemática
@@ -124,7 +125,7 @@ function draw(xu, I, H, d, bmax) {
   ctx.beginPath(); ctx.moveTo(xPx(-d) - 12, topY - 12); ctx.lineTo(xPx(d) + 12, topY - 12); ctx.stroke();
   // conductores
   [-1, 0, 1].forEach((k, i) => {
-    ctx.fillStyle = ["#ef4444", "#facc15", "#38bdf8"][i];
+    ctx.fillStyle = ["#cf7b68", "#c9a063", "#8fb0c4"][i];
     ctx.beginPath(); ctx.arc(xPx(k * d), topY, 10, 0, 7); ctx.fill();
   });
   ctx.fillStyle = "#94a3b8"; ctx.font = "bold 26px system-ui";
@@ -143,19 +144,19 @@ function draw(xu, I, H, d, bmax) {
   const gTop = groundY + 40, gBot = Hc - 16, scale = Math.max(bmax * 1.15, 5);
   const yOf = v => gBot - Math.min(v, scale) / scale * (gBot - gTop);
   if (LIMIT <= scale) {
-    ctx.strokeStyle = "#ef4444"; ctx.setLineDash([6, 6]); ctx.lineWidth = 2;
+    ctx.strokeStyle = "#cf7b68"; ctx.setLineDash([6, 6]); ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(0, yOf(LIMIT)); ctx.lineTo(W, yOf(LIMIT)); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = "#ef4444"; ctx.fillText("Límite 100 µT", 10, yOf(LIMIT) - 8);
+    ctx.fillStyle = "#cf7b68"; ctx.fillText("Límite 100 µT", 10, yOf(LIMIT) - 8);
   } else {
-    ctx.fillStyle = "#ef4444"; ctx.fillText(`Límite 100 µT: muy por encima (gráfica hasta ${fmt(scale, 0)} µT)`, 10, groundY + 28);
+    ctx.fillStyle = "#cf7b68"; ctx.fillText(`Límite 100 µT: muy por encima (gráfica hasta ${fmt(scale, 0)} µT)`, 10, groundY + 28);
   }
-  ctx.strokeStyle = "#ffcc00"; ctx.lineWidth = 3; ctx.beginPath();
+  ctx.strokeStyle = "#c9a063"; ctx.lineWidth = 3; ctx.beginPath();
   for (let m = -60; m <= 60; m += 0.5) {
     const v = B(m, I, H, d);
     m === -60 ? ctx.moveTo(xPx(m), yOf(v)) : ctx.lineTo(xPx(m), yOf(v));
   }
   ctx.stroke();
-  ctx.fillStyle = "#ffcc00"; ctx.beginPath(); ctx.arc(px, yOf(B(xu, I, H, d)), 10, 0, 7); ctx.fill();
+  ctx.fillStyle = "#c9a063"; ctx.beginPath(); ctx.arc(px, yOf(B(xu, I, H, d)), 10, 0, 7); ctx.fill();
 }
 
 // tocar/arrastrar sobre el dibujo para moverte

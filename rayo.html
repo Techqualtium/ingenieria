@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Simulador de rayo · Techqualtium</title>
 <meta name="description" content="Simulador de rayo a cámara lenta: líder escalonado, conexión y descarga de retorno. Energía, temperatura y a qué distancia es peligroso para una persona.">
-<meta name="theme-color" content="#0b0f17">
+<meta name="theme-color" content="#111315">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap">
 <link rel="stylesheet" href="sim.css">
 <style>
   [hidden] { display: none !important; }
@@ -51,9 +52,9 @@
 <body>
 <main class="wide">
   <div class="top"><a href="./">← Simuladores</a><a href="https://techqualtium.github.io/">Techqualtium</a></div>
-  <h1>⚡ Simulador de rayo</h1>
+  <h1>Simulador de rayo</h1>
   <p class="lead">Un rayo a cámara lenta, de la nube al suelo, con una persona cerca. Mueve el tiempo o pulsa ▶.</p>
-  <div class="presets view" id="viewTabs"><button data-v="sim" class="on">⚡ Simulador</button><button data-v="res">📊 Resultados</button></div>
+  <div class="presets view" id="viewTabs"><button data-v="sim" class="on">Simulador</button><button data-v="res">Resultados</button></div>
 
   <section id="v-sim" class="simgrid">
     <aside class="side">
@@ -129,7 +130,7 @@
     <div class="resgrid">
       <div>
         <div class="panel">
-          <h3>⚡ Energía de este rayo</h3>
+          <h3>Energía de este rayo</h3>
           <div class="stats">
             <div class="stat"><b id="r_E"></b><span>Energía (≈ carga × tensión)</span></div>
             <div class="stat"><b id="r_P"></b><span>Potencia en el pico</span></div>
@@ -141,11 +142,11 @@
           <div class="wow" id="r_wow"></div>
         </div>
         <div class="panel">
-          <h3>⏱️ Los tiempos de este rayo</h3>
+          <h3>Los tiempos de este rayo</h3>
           <table id="r_times"></table>
         </div>
         <div class="panel">
-          <h3>🔊 ¿A qué distancia ha caído?</h3>
+          <h3>¿A qué distancia ha caído?</h3>
           <div class="ctrl">
             <label for="T">Segundos entre destello y trueno <output id="To"></output></label>
             <input id="T" type="range" min="0" max="30" step="0.5" value="3">
@@ -156,7 +157,7 @@
       </div>
       <div>
         <div class="panel">
-          <h3>🧍 ¿A qué distancia es peligroso?</h3>
+          <h3>¿A qué distancia es peligroso?</h3>
           <p style="color:var(--muted);margin-top:0">Rayo de <span id="r_I"></span> en un árbol, suelo <span id="r_soil"></span>. Valores de pico, duran microsegundos.</p>
           <table id="r_danger"></table>
         </div>
@@ -253,7 +254,7 @@ function personX() { return X0 + Math.min(P.d, 100) * PXM; }
 
 function drawPerson(x, hit) {
   ctx.save(); ctx.translate(x, GY);
-  ctx.strokeStyle = hit ? "#ef4444" : "#e8edf5"; ctx.fillStyle = ctx.strokeStyle; ctx.lineWidth = 6; ctx.lineCap = "round";
+  ctx.strokeStyle = hit ? "#cf7b68" : "#e8edf5"; ctx.fillStyle = ctx.strokeStyle; ctx.lineWidth = 6; ctx.lineCap = "round";
   ctx.beginPath(); ctx.arc(0, -78, 9, 0, 7); ctx.fill();
   ctx.beginPath(); ctx.moveTo(0, -68); ctx.lineTo(0, -34); ctx.moveTo(0, -60); ctx.lineTo(-14, -42); ctx.moveTo(0, -60); ctx.lineTo(14, -42);
   ctx.moveTo(0, -34); ctx.lineTo(-10, 0); ctx.moveTo(0, -34); ctx.lineTo(10, 0); ctx.stroke();
@@ -267,7 +268,7 @@ function polyline(pts, n) {
 function draw() {
   const s = +$("t").value, t = timeOf(s), tL = P.H * 1000 / V_LEADER, IkA = P.I;
   const rs = strikeDist(IkA), rsPx = rs * (GY - CLOUD) / (P.H * 1000);
-  ctx.fillStyle = "#070a10"; ctx.fillRect(0, 0, W, 900);
+  ctx.fillStyle = "#0c0e10"; ctx.fillRect(0, 0, W, 900);
 
   // brillo
   let glow = 0, phase;
@@ -349,7 +350,7 @@ function draw() {
   // onda de corriente
   if (phase === "ret") {
     const tt = dtR * 1e6, iNow = IkA * (tt < 5 ? tt / 5 : Math.pow(0.5, (tt - 5) / 70));
-    ctx.fillStyle = "#ffcc00"; ctx.font = "bold 26px system-ui";
+    ctx.fillStyle = "#c9a063"; ctx.font = "bold 26px system-ui";
     ctx.fillText(`Corriente ahora: ${fmt(iNow * 1000)} A`, 20, GY - 120);
   }
   $("tLabel").textContent = "t = " + fmtT(t);
@@ -394,7 +395,7 @@ function update() {
   $("r_danger").innerHTML = `<tr><th>Distancia</th><th>Tensión de paso</th><th>Corriente piernas</th><th>Riesgo</th></tr>` +
     [1, 2, 5, 10, 20, 30, 50, 100].map(m => {
       const v = stepV(P.I * 1000, m), lv = riskAt(m, P.I).lvl;
-      return `<tr class="${Math.abs(m - P.d) < 0.6 ? "cur" : ""}"><td>${m} m</td><td>${m < 2 ? "salto lateral" : fmt(v) + " V"}</td><td>${m < 2 ? "—" : fmt(bodyI(v), 2) + " A"}</td><td>${["", "🟢 bajo", "🟠 puede herir", "🔴 muy alto"][lv]}</td></tr>`;
+      return `<tr class="${Math.abs(m - P.d) < 0.6 ? "cur" : ""}"><td>${m} m</td><td>${m < 2 ? "salto lateral" : fmt(v) + " V"}</td><td>${m < 2 ? "—" : fmt(bodyI(v), 2) + " A"}</td><td>${["", "<span style=\"color:var(--ok)\">● bajo</span>", "<span style=\"color:#d9a35a\">● puede herir</span>", "<span style=\"color:var(--bad)\">● muy alto</span>"][lv]}</td></tr>`;
     }).join("");
   const dd = P.T * 343;
   $("To").textContent = fmt(P.T, 1) + " s";

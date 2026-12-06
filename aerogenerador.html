@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Simulador de aerogenerador · Techqualtium</title>
 <meta name="description" content="Simulador realista de aerogenerador: rotor, límite de Betz, multiplicadora, generador, convertidor e inversor, perfil de viento según el terreno, curva de potencia y energía anual.">
-<meta name="theme-color" content="#0b0f17">
+<meta name="theme-color" content="#111315">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap">
 <link rel="stylesheet" href="sim.css">
 <style>
   select { width: 100%; background: #0e1420; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: 1rem; }
@@ -54,9 +55,9 @@
 <body>
 <main class="wide">
   <div class="top"><a href="./">← Simuladores</a><a href="https://techqualtium.github.io/">Techqualtium</a></div>
-  <h1>🌬️ Simulador de aerogenerador</h1>
+  <h1>Simulador de aerogenerador</h1>
   <p class="lead">Del viento al enchufe. Toca cualquier pieza del dibujo para ver qué hace y cambiarla.</p>
-  <div class="presets view" id="viewTabs"><button data-v="sim" class="on">⚙️ Simulador</button><button data-v="res">📊 Resultados: qué puedes alimentar</button></div>
+  <div class="presets view" id="viewTabs"><button data-v="sim" class="on">Simulador</button><button data-v="res">Resultados: qué puedes alimentar</button></div>
 
   <section id="v-sim" class="simgrid">
     <aside class="side">
@@ -334,7 +335,7 @@ function update() {
   // cadena de pérdidas
   const d = p.d, steps = [];
   const Pw = t.Pw, ref = Math.max(Pw, 1);
-  steps.push(["Viento que atraviesa el rotor", Pw, "#38bdf8"]);
+  steps.push(["Viento que atraviesa el rotor", Pw, "#8fb0c4"]);
   steps.push(["Máximo teórico (límite de Betz, 59,3 %)", t.Pbetz, "#64748b"]);
   let x = t.Pcap;
   steps.push([`Rotor: lo que captan las palas${t.pitch ? " (recortado por pitch)" : ""}`, x, "#a78bfa"]);
@@ -342,7 +343,7 @@ function update() {
   steps.push(["Generador", x * d.gen, "#f59e0b", x * (1 - d.gen)]); x *= d.gen;
   steps.push(["Convertidor (rectificador CA→CC)", x * d.rect, "#f59e0b", x * (1 - d.rect)]); x *= d.rect;
   steps.push(["Inversor (CC→CA a 50 Hz)", x * d.inv, "#f59e0b", x * (1 - d.inv)]); x *= d.inv;
-  steps.push(["Transformador → a la red", x * d.tr, "#22c55e", x * (1 - d.tr)]); x *= d.tr;
+  steps.push(["Transformador → a la red", x * d.tr, "#8bb596", x * (1 - d.tr)]); x *= d.tr;
   $("chain").innerHTML = steps.map(([n, w, c, loss]) => `<div class="row"><span>${n}${loss ? ` <span class="loss">−${fmtP(loss)}</span>` : ""}</span><b>${fmtP(w)} · ${fmt(w / ref * 100, 1)} %</b><div class="bar"><i style="width:${Math.min(100, w / ref * 100)}%;background:${c}"></i></div></div>`).join("");
   const genRpm = d.genRpm ? d.genRpm : (p.vtip / p.R) * 60 / (2 * Math.PI);
   const ratio = d.genRpm ? d.genRpm / ((p.vtip / p.R) * 60 / (2 * Math.PI)) : 1;
@@ -368,7 +369,7 @@ function update() {
 const cc = $("curve"), cx = cc.getContext("2d");
 function drawCurve() {
   const { p, v, t, a, vr } = cur, W = cc.width, H = cc.height, L = 70, Rm = 20, T = 30, B = 60, VM = 30;
-  cx.fillStyle = "#070a10"; cx.fillRect(0, 0, W, H);
+  cx.fillStyle = "#0c0e10"; cx.fillRect(0, 0, W, H);
   const X = s => L + s / VM * (W - L - Rm), Y = w => H - B - w / (p.P * 1.15) * (H - B - T);
   // weibull
   let fmax = 0; const fs = [];
@@ -382,9 +383,9 @@ function drawCurve() {
   cx.fillText("Viento en el buje (m/s)", W / 2 - 90, H - 12);
   // marcas
   const mark = (s, txt, col) => { cx.strokeStyle = col; cx.setLineDash([5, 5]); cx.beginPath(); cx.moveTo(X(s), T); cx.lineTo(X(s), H - B); cx.stroke(); cx.setLineDash([]); cx.fillStyle = col; cx.fillText(txt, X(s) + 4, T + 16); };
-  mark(p.vin, "arranque", "#94a3b8"); if (vr) mark(vr, "nominal", "#22c55e"); mark(p.vout, "corte", "#ef4444");
+  mark(p.vin, "arranque", "#94a3b8"); if (vr) mark(vr, "nominal", "#8bb596"); mark(p.vout, "corte", "#cf7b68");
   // curva
-  cx.strokeStyle = "#ffcc00"; cx.lineWidth = 3; cx.beginPath();
+  cx.strokeStyle = "#c9a063"; cx.lineWidth = 3; cx.beginPath();
   for (let s = 0; s <= VM; s += 0.05) { const w = turbine(s, p).Pe; s === 0 ? cx.moveTo(X(s), Y(w)) : cx.lineTo(X(s), Y(w)); }
   cx.stroke();
   // Betz (potencia máx teórica) recortada
@@ -392,7 +393,7 @@ function drawCurve() {
   for (let s = 0; s <= VM; s += 0.1) { const w = turbine(s, p).Pbetz || 0.5 * RHO * Math.PI * p.R * p.R * s ** 3 * 16 / 27; if (w > p.P * 1.15) break; started ? cx.lineTo(X(s), Y(w)) : (cx.moveTo(X(s), Y(w)), started = true); }
   cx.stroke(); cx.fillStyle = "#94a3b8"; cx.fillText("Betz", X(Math.min(vr || 10, 12)) - 60, T + 40);
   // punto actual
-  cx.fillStyle = "#ffcc00"; cx.beginPath(); cx.arc(X(Math.min(v, VM)), Y(t.Pe), 9, 0, 7); cx.fill();
+  cx.fillStyle = "#c9a063"; cx.beginPath(); cx.arc(X(Math.min(v, VM)), Y(t.Pe), 9, 0, 7); cx.fill();
 }
 
 // --- escena única: aerogenerador con góndola transparente ---
@@ -446,7 +447,7 @@ sc.addEventListener("click", e => {
 function gear(x, y, r, teeth, a, col) {
   xg.fillStyle = col; xg.beginPath();
   for (let i = 0; i < teeth * 2; i++) { const rr = i % 2 ? r : r * 0.82, an = a + i * Math.PI / teeth; xg.lineTo(x + rr * Math.cos(an), y + rr * Math.sin(an)); }
-  xg.closePath(); xg.fill(); xg.fillStyle = "#0b0f17"; xg.beginPath(); xg.arc(x, y, r * 0.25, 0, 7); xg.fill();
+  xg.closePath(); xg.fill(); xg.fillStyle = "#111315"; xg.beginPath(); xg.arc(x, y, r * 0.25, 0, 7); xg.fill();
 }
 
 function scene(now) {
@@ -486,7 +487,7 @@ function scene(now) {
   const vmax = Math.max(vAt(top), 1); g.font = "bold 20px system-ui"; g.lineWidth = 3;
   for (let i = 1; i <= 7; i++) {
     const z = top * i / 8, len = vAt(z) / vmax * 110, y = Z(z);
-    g.strokeStyle = g.fillStyle = "#ffcc00";
+    g.strokeStyle = g.fillStyle = "#c9a063";
     g.beginPath(); g.moveTo(14, y); g.lineTo(14 + len, y); g.stroke();
     g.beginPath(); g.moveTo(14 + len + 8, y); g.lineTo(14 + len - 2, y - 6); g.lineTo(14 + len - 2, y + 6); g.fill();
     g.fillStyle = "#e8edf5"; g.fillText(fmt(vAt(z)) + " m/s", 28 + len, y - 4); g.fillStyle = "#94a3b8"; g.font = "16px system-ui"; g.fillText(fmt(z, 0) + " m", 28 + len, y + 12); g.font = "bold 20px system-ui";
@@ -502,19 +503,19 @@ function scene(now) {
   g.beginPath(); g.ellipse(hubX, hy, 14, rP, 0, 0, 7); g.stroke(); g.setLineDash([]);
   for (let b = 0; b < p.nb; b++) { const an = angle + b * 2 * Math.PI / p.nb, y = Math.cos(an) * rP, w = 7 + Math.abs(Math.sin(an)) * 10, front = Math.sin(an) > 0;
     g.fillStyle = front ? "#f8fafc" : "#94a3b8"; g.beginPath(); g.moveTo(hubX - w / 2, hy); g.lineTo(hubX - 2, hy + y); g.lineTo(hubX + 2, hy + y); g.lineTo(hubX + w / 2, hy); g.fill(); }
-  g.fillStyle = sel === "rotor" ? "#ffcc00" : "#e2e8f0"; g.beginPath(); g.ellipse(hubX - 6, hy, 26, 24, 0, Math.PI / 2, Math.PI * 1.5); g.fill(); g.fillRect(hubX - 6, hy - 24, 30, 48);
+  g.fillStyle = sel === "rotor" ? "#c9a063" : "#e2e8f0"; g.beginPath(); g.ellipse(hubX - 6, hy, 26, 24, 0, Math.PI / 2, Math.PI * 1.5); g.fill(); g.fillRect(hubX - 6, hy - 24, 30, 48);
   g.fillStyle = "#94a3b8"; g.font = "15px system-ui"; g.fillText("Ø " + fmt(p.D, 0) + " m", hubX + 14, Math.max(16, hy - rP - 8));
   // interior de la góndola, transformado
   g.save(); g.translate(ox, oy); g.scale(SX, SY); xg = g; drawInterior(dt); g.restore();
   // etiqueta del rotor
   const rpm = t.omega * 60 / (2 * Math.PI);
-  g.font = "bold 20px system-ui"; g.fillStyle = sel === "rotor" ? "#ffcc00" : "#e8edf5";
+  g.font = "bold 20px system-ui"; g.fillStyle = sel === "rotor" ? "#c9a063" : "#e8edf5";
   const ry = Math.min(hy + rP + 24, gy - 30); g.fillText("Rotor y palas", hubX - 50, ry); g.fillStyle = "#94a3b8"; g.font = "17px system-ui"; g.fillText(fmt(rpm) + " rpm · λ " + fmt(t.lambda), hubX - 50, ry + 21);
   // estado
   g.fillStyle = "rgba(7,10,16,.75)"; g.fillRect(0, H - 44, W, 44);
-  g.font = "bold 22px system-ui"; g.fillStyle = t.Pe > 0 ? "#22c55e" : "#ef4444";
+  g.font = "bold 22px system-ui"; g.fillStyle = t.Pe > 0 ? "#8bb596" : "#cf7b68";
   g.fillText(fmtP(t.Pe) + " a la red  ·  viento en el buje " + fmt(cur.v) + " m/s", 14, H - 14);
-  g.fillStyle = "#ffcc00"; g.font = "bold 16px system-ui"; g.fillText("👆 Toca una pieza", W - 160, 24);
+  g.fillStyle = "#c9a063"; g.font = "bold 16px system-ui"; g.fillText("👆 Toca una pieza", W - 160, 24);
   requestAnimationFrame(scene);
 }
 function drawInterior(dt) {
@@ -528,18 +529,18 @@ function drawInterior(dt) {
   // flujo de energía
   const path = [[70, 205], [C.gb ? 270 : 200, 205], [C.gen.x + C.gen.w / 2, 205], [525, 155], [525, 255], [642, 205], [705, 205]];
   xg.strokeStyle = "rgba(255,204,0,.3)"; xg.lineWidth = 4; xg.beginPath(); path.forEach(([x, y], i) => i ? xg.lineTo(x, y) : xg.moveTo(x, y)); xg.stroke();
-  if (t.Pe > 0) { xg.fillStyle = "#ffcc00"; for (let j = 0; j < 6; j++) { const u = (((flow + j / 6) % 1) + 1) % 1, seg = u * (path.length - 1), i = Math.floor(seg), f = seg - i;
+  if (t.Pe > 0) { xg.fillStyle = "#c9a063"; for (let j = 0; j < 6; j++) { const u = (((flow + j / 6) % 1) + 1) % 1, seg = u * (path.length - 1), i = Math.floor(seg), f = seg - i;
     const [x1, y1] = path[i], [x2, y2] = path[i + 1]; xg.beginPath(); xg.arc(x1 + (x2 - x1) * f, y1 + (y2 - y1) * f, 5, 0, 7); xg.fill(); } }
   const box = (k, col) => { const c = C[k]; if (!c) return; xg.fillStyle = col; xg.globalAlpha = sel === k ? 0.6 : 0.3; xg.beginPath(); xg.roundRect(c.x, c.y, c.w, c.h, 10); xg.fill(); xg.globalAlpha = 1;
-    xg.strokeStyle = sel === k ? "#ffcc00" : col; xg.lineWidth = sel === k ? 4 : 1.5; xg.stroke(); };
+    xg.strokeStyle = sel === k ? "#c9a063" : col; xg.lineWidth = sel === k ? 4 : 1.5; xg.stroke(); };
   box("shaft", "#64748b"); xg.fillStyle = "#cbd5e1"; xg.fillRect(70, 198, C.shaft.x + C.shaft.w - 70, 14);
   if (C.gb) { box("gb", "#f59e0b"); gear(250, 205, 30, 18, shaftAng, "#fbbf24"); gear(293, 185, 15, 9, -shaftAng * ratio / 4, "#fde68a"); gear(293, 228, 12, 8, -shaftAng * ratio / 4, "#fde68a");
     xg.fillStyle = "#cbd5e1"; xg.fillRect(320, 200, 25, 10); }
-  box("gen", "#38bdf8");
+  box("gen", "#8fb0c4");
   { const c = C.gen, cx = c.x + c.w / 2, cy = 205, r = Math.min(c.w, c.h) / 2 - 10; xg.strokeStyle = "#7dd3fc"; xg.lineWidth = 3; xg.beginPath(); xg.arc(cx, cy, r, 0, 7); xg.stroke();
-    const poles = direct ? 24 : 4; for (let i = 0; i < poles; i++) { const an = shaftAng * (direct ? 1 : Math.min(ratio, 40)) + i * 2 * Math.PI / poles; xg.fillStyle = i % 2 ? "#ef4444" : "#3b82f6";
+    const poles = direct ? 24 : 4; for (let i = 0; i < poles; i++) { const an = shaftAng * (direct ? 1 : Math.min(ratio, 40)) + i * 2 * Math.PI / poles; xg.fillStyle = i % 2 ? "#cf7b68" : "#3b82f6";
       xg.beginPath(); xg.arc(cx + (r - 9) * Math.cos(an), cy + (r - 9) * Math.sin(an), direct ? 5 : 9, 0, 7); xg.fill(); } }
-  box("rect", "#22c55e"); box("inv", "#22c55e"); box("tr", "#f472b6");
+  box("rect", "#8bb596"); box("inv", "#8bb596"); box("tr", "#f472b6");
   [[C.rect, "≈→="], [C.inv, "=→≈"]].forEach(([c, s]) => { xg.fillStyle = "#dcfce7"; xg.font = "bold 22px system-ui"; xg.fillText(s, c.x + 18, c.y + 42); });
   xg.strokeStyle = "#f9a8d4"; xg.lineWidth = 2; for (let i = 0; i < 4; i++) { xg.beginPath(); xg.arc(C.tr.x + 30, C.tr.y + 25 + i * 13, 7, -Math.PI / 2, Math.PI / 2); xg.stroke(); xg.beginPath(); xg.arc(C.tr.x + 62, C.tr.y + 25 + i * 13, 7, Math.PI / 2, Math.PI * 1.5); xg.stroke(); }
   const rpm = t.omega * 60 / (2 * Math.PI);
@@ -549,10 +550,10 @@ function drawInterior(dt) {
     rect: [470, 20, `CA→CC ${fmt(eff.rect * 100, 1)} %`], inv: [470, 380, `CC→CA 50 Hz ${fmt(eff.inv * 100, 1)} %`], tr: [580, 65, `690 V → 30 kV`],
   };
   for (const k in lab) { const c = C[k]; if (!c) continue; const [lx, ly, extra] = lab[k], above = ly < c.y;
-    xg.strokeStyle = sel === k ? "#ffcc00" : "#94a3b8"; xg.lineWidth = 1.5; xg.beginPath(); xg.moveTo(lx + 40, ly + (above ? 10 : -26)); xg.lineTo(c.x + c.w / 2, above ? c.y : c.y + c.h); xg.stroke();
-    xg.font = "bold 21px system-ui"; xg.fillStyle = sel === k ? "#ffcc00" : "#e8edf5"; xg.fillText(c.n, lx, ly - (above ? 10 : 20));
+    xg.strokeStyle = sel === k ? "#c9a063" : "#94a3b8"; xg.lineWidth = 1.5; xg.beginPath(); xg.moveTo(lx + 40, ly + (above ? 10 : -26)); xg.lineTo(c.x + c.w / 2, above ? c.y : c.y + c.h); xg.stroke();
+    xg.font = "bold 21px system-ui"; xg.fillStyle = sel === k ? "#c9a063" : "#e8edf5"; xg.fillText(c.n, lx, ly - (above ? 10 : 20));
     xg.font = "18px system-ui"; xg.fillStyle = "#94a3b8"; xg.fillText(extra, lx, ly + (above ? 7 : -3)); }
-  xg.fillStyle = "#ffcc00"; xg.font = "bold 21px system-ui"; xg.fillText("→ red " + fmtP(t.Pe), 590, 300);
+  xg.fillStyle = "#c9a063"; xg.font = "bold 21px system-ui"; xg.fillText("→ red " + fmtP(t.Pe), 590, 300);
 }
 
 $("dt").addEventListener("input", () => { eff = { ...DRIVES[+$("dt").value] }; ficha(); });

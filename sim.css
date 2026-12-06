@@ -49,3 +49,38 @@ footer { text-align: center; color: var(--muted); font-size: .9rem; margin-top: 
 .item h2 { margin: 0; font-size: 1.15rem; }
 .item p { margin: 2px 0 0; color: var(--muted); font-size: .95rem; }
 .item.soon { opacity: .5; pointer-events: none; }
+
+/* =================== Tema sobrio Techqualtium =================== */
+:root {
+  --bg: #111315; --panel: #171a1d; --line: #2a2e33; --text: #e7e3db; --muted: #9b978e;
+  --accent: #c9a063; --accent2: #8fb0c4; --ok: #8bb596; --bad: #cf7b68;
+  --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+html, body { font-family: var(--sans); line-height: 1.6; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; }
+h1 { font-size: clamp(1.9rem, 5.5vw, 2.8rem); line-height: 1.12; margin: 22px 0 8px; }
+.lead { font-size: 1.05rem; max-width: 46em; }
+.top { font-family: var(--mono); font-size: .8rem; letter-spacing: .06em; text-transform: uppercase;
+  border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+.top a { color: var(--muted); font-weight: 500; }
+.top a:hover { color: var(--text); }
+.panel { border-radius: 6px; }
+canvas { border-radius: 4px; background: #0c0e10; }
+.stat { border-radius: 4px; background: #131619; }
+.stat b { font-family: var(--mono); font-weight: 500; letter-spacing: -0.02em; }
+.stat span { text-transform: none; }
+.ctrl label { font-weight: 500; }
+.ctrl label output { font-family: var(--mono); font-weight: 500; }
+.wow { border-left: 2px solid var(--accent); background: #16191c; border-radius: 0; }
+.presets button { border-radius: 4px; background: transparent; font-family: var(--sans); font-size: .9rem; }
+.presets button.on, .presets button:hover { border-color: var(--accent); color: var(--accent); }
+.btn { border-radius: 4px; font-weight: 600; }
+details summary { font-weight: 500; }
+.item { border-radius: 6px; padding: 18px 20px; }
+.item .emoji { display: none; }
+.item h2 { font-size: 1.2rem; }
+.item .num { font-family: var(--mono); font-weight: 500; font-size: .95rem; color: var(--accent); }
+footer { font-family: var(--mono); font-size: .78rem; letter-spacing: .04em; border-top: 1px solid var(--line); padding-top: 16px; }
+input[type=range] { accent-color: var(--accent); }
