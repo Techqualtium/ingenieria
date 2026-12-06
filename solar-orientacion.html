@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sur frente a este-oeste: ¿qué orientación solar encaja con tu consumo? · Techqualtium</title>
+<meta name="description" content="Compara dos tejados solares con la misma potencia y ciudad: paneles al sur o repartidos este-oeste. Producción hora a hora, producción anual y qué parte aprovechas en casa.">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:title" content="Sur frente a este-oeste · Techqualtium">
+<meta property="og:description" content="¿Qué orientación solar encaja mejor con tu consumo? Compara dos tejados hora a hora.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="/lab.css">
+<style>
+  .title-row { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 20px; margin: 10px 0 12px; }
+  .title-row h1 { font-size: clamp(1.6rem, 4.4vw, 2.5rem); margin: 0; }
+  .title-row p { margin: 4px 0 0; color: var(--ink2); font-size: 1.08rem; }
+  .title-row .actions { margin-left: auto; display: flex; gap: 8px; }
+  .assume { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+  .lab { display: grid; grid-template-columns: 310px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .side, .stage { display: grid; gap: 16px; align-content: start; }
+  @media (max-width: 960px) {
+    .lab { grid-template-columns: 1fr; gap: 12px; }
+    .side, .stage { display: contents; }
+    .side { position: static; }
+    #pScene { order: 1; } #pCase { order: 2; } #pChart { order: 3; } #pCommon { order: 4; }
+  }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 960px) { .pair { gap: 8px; } }
+  .case { border-top: 4px solid var(--blue); overflow: hidden; }
+  .case.b { border-top-color: var(--coral); }
+  .case.locked { box-shadow: 0 0 0 2px var(--line), var(--shadow); }
+  .case-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px 8px; }
+  .case-head .badge { font-family: var(--mono); font-weight: 600; font-size: .8rem; color: #fff; background: var(--blue); border-radius: 5px; padding: 1px 7px; }
+  .case.b .case-head .badge { background: var(--coral); }
+  .case-head h3 { font-size: 1rem; margin: 0; }
+  .pin { margin-left: auto; border: 1px solid var(--line); background: #fff; border-radius: 6px; font: inherit; font-size: .76rem; font-weight: 600; padding: 3px 8px; cursor: pointer; color: var(--ink2); white-space: nowrap; }
+  .pin.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .case-head .ref { margin-left: auto; font-size: .72rem; font-family: var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .case canvas { display: block; width: 100%; aspect-ratio: 4 / 3; }
+  .case .irr { font-family: var(--mono); font-size: .8rem; color: var(--ink2); padding: 6px 12px 0; }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 10px 12px 14px; }
+  .kpis .kpi b { font-size: 1.2rem; }
+  .kpis .kpi.cons { display: none; }
+  .with-cons .kpis .kpi.cons { display: grid; }
+  @media (max-width: 960px) { .kpis { grid-template-columns: 1fr 1fr; gap: 6px 8px; padding: 8px 10px 10px; } .kpis .kpi b { font-size: 1rem; } .kpis .kpi span { font-size: .72rem; } .case-head h3 { font-size: .8rem; } .case-head { padding: 8px 8px 6px; gap: 5px; } .pin { font-size: .68rem; padding: 2px 5px; } .case .irr { font-size: .7rem; padding: 4px 10px 0; } }
+  .timebar { display: grid; grid-template-columns: auto 1fr 1fr; gap: 10px 16px; align-items: center; padding: 12px 14px; }
+  .timebar .play { width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--sun); color: #2b1d00; font-size: 1rem; cursor: pointer; }
+  .timebar .field { margin: 0; }
+  @media (max-width: 960px) { .timebar { grid-template-columns: auto 1fr; } .timebar .mes { grid-column: 1 / -1; } }
+  .edit-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 14px; }
+  .edit-tabs button { border: 1.5px solid var(--line); background: #fff; border-radius: 8px; padding: 9px; font: inherit; font-weight: 600; font-size: .9rem; cursor: pointer; color: var(--ink2); }
+  .edit-tabs button.on.a { border-color: var(--blue); color: var(--blue); background: var(--blue-soft); }
+  .edit-tabs button.on.b { border-color: var(--coral); color: var(--coral); background: var(--coral-soft); }
+  .edit-tabs button:disabled { opacity: .5; cursor: not-allowed; }
+  .lock { display: flex; align-items: center; gap: 8px; font-size: .88rem; margin: 4px 0 0; cursor: pointer; }
+  .lock input { width: 18px; height: 18px; accent-color: var(--ink); }
+  .panel-title { font-size: .78rem; font-family: var(--mono); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0 0 10px; }
+  .chart-head { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; padding: 14px 16px 0; }
+  .chart-head h3 { font-size: 1.05rem; margin: 0; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: .82rem; color: var(--ink2); padding: 6px 16px 0; }
+  .legend i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 6px; border-radius: 2px; }
+  .legend i.dash { background: repeating-linear-gradient(90deg, var(--green) 0 6px, transparent 6px 10px); }
+  .legend i.area { height: 10px; width: 14px; background: var(--blue-soft); border: 1px solid #bcd3fb; }
+  .chart canvas { display: block; width: 100%; height: 260px; }
+  @media (max-width: 960px) { .chart canvas { height: 220px; } }
+  .cons-cta { margin: 10px 16px 0; padding: 10px 12px; background: var(--green-soft); border-radius: 8px; font-size: .9rem; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .with-cons .cons-cta { display: none; }
+  .cons-box { display: none; } .with-cons .cons-box { display: block; }
+  .switch { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: .92rem; cursor: pointer; margin-bottom: 12px; }
+  .switch input { width: 20px; height: 20px; accent-color: var(--green); }
+  .verdict { padding: 16px 18px; border-left: 4px solid var(--sun); }
+  .verdict h3 { font-size: 1.1rem; }
+  .verdict p { margin: 0 0 6px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  @media (max-width: 960px) { .grid2 { grid-template-columns: 1fr; } }
+  .months canvas { display: block; width: 100%; height: 220px; }
+  .how { margin-top: 16px; }
+  .how h2 { font-size: 1.4rem; }
+  .how h3 { font-size: 1.05rem; margin-top: 18px; }
+  .how ul { padding-left: 20px; margin: 0 0 10px; } .how li { margin: 4px 0; }
+  .how table { border-collapse: collapse; width: 100%; font-size: .88rem; margin: 6px 0 12px; }
+  .how td, .how th { border-bottom: 1px solid var(--line2); padding: 6px 8px; text-align: left; vertical-align: top; }
+  .how th { font-family: var(--mono); font-size: .76rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .entry { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
+  .entry a { text-decoration: none; color: var(--ink); }
+  .entry a:hover { border-color: var(--blue); }
+  .entry h3 { font-size: 1.02rem; margin: 6px 0 4px; }
+  .entry p { margin: 0; font-size: .88rem; color: var(--muted); }
+  @media (max-width: 760px) { .entry { grid-template-columns: 1fr; } }
+  @media (max-width: 960px) {
+    .kpis .kpi:nth-child(n+3), .with-cons .kpis .kpi.cons:nth-child(n+5) { display: none; }
+    .with-cons .kpis .kpi:nth-child(2) { display: none; }
+    .assume { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -20px; padding-right: 20px; }
+    .assume .chip { white-space: nowrap; }
+    .title-row p { font-size: 1rem; }
+    .title-row .actions { margin-left: 0; }
+  }
+  .sticky-sum { display: none; }
+  @media (max-width: 960px) {
+    .site-head { position: static; }
+    .sticky-sum { display: grid; grid-template-columns: 1fr 1fr; position: sticky; top: 0; z-index: 25; background: rgba(255,255,255,.96); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); margin: 0 -20px 10px; padding: 7px 20px; font-family: var(--mono); font-size: .74rem; gap: 8px; }
+    .sticky-sum span b { font-weight: 600; }
+    .sticky-sum .sa { color: var(--blue); } .sticky-sum .sb { color: var(--coral); }
+  }
+  .partner { background: var(--sun-soft); border: 1px solid #f3d27a; border-radius: 8px; padding: 8px 12px; font-size: .9rem; margin: 0 0 12px; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: .9rem; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 50; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Techqualtium, inicio"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1f6feb"/><path d="M5 17c3 0 3.5-7 6.5-7s3.5 12 6.5 12 3.5-7 6.5-7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="25" cy="8" r="3" fill="#f0a500"/></svg><span>techqual<b>tium</b></span></a>
+    <nav class="site-nav"><a href="/ingenieria/" class="on">Simuladores</a><a href="/formulas/">Fórmulas</a><a href="/#lecciones">Lecciones</a><a href="/#sobre">Quién está detrás</a></nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="crumbs"><a href="/">Inicio</a> / <a href="/ingenieria/">Simuladores</a> / Energía solar</p>
+  <div class="title-row">
+    <div>
+      <h1>Sur frente a este-oeste</h1>
+      <p>¿Qué orientación encaja mejor con tu consumo?</p>
+    </div>
+    <div class="actions"><button class="btn btn-ghost btn-sm" id="share">Copiar enlace a este caso</button></div>
+  </div>
+  <div class="partner" id="partner" hidden></div>
+  <div class="assume" id="assume"></div>
+  <div class="sticky-sum" id="sticky"></div>
+
+  <div class="lab" id="lab">
+    <div class="side">
+      <!-- Controles del caso -->
+      <section class="card pad" id="pCase">
+        <p class="panel-title">Qué cambias</p>
+        <div class="edit-tabs"><button class="a on" data-c="a">Editar caso A</button><button class="b" data-c="b">Editar caso B</button></div>
+        <div class="field"><span class="lbl">Hacia dónde miran los paneles</span>
+          <div class="seg" id="tipo"><button data-v="sur">Sur</button><button data-v="eo">Este-oeste</button><button data-v="az">Otra</button></div></div>
+        <div class="field" id="azBox"><span class="lbl">Orientación <output id="azO"></output></span><input type="range" id="az" min="-120" max="120" step="5" aria-label="Orientación respecto al sur"></div>
+        <div class="field"><span class="lbl">Inclinación del tejado <output id="inclO"></output></span><input type="range" id="incl" min="5" max="55" step="1" aria-label="Inclinación"></div>
+        <p class="note" style="margin:4px 0 0">Pulsa «Fijar» en una de las casas para dejarla como referencia: solo cambiarás la otra.</p>
+      </section>
+
+      <!-- Supuestos comunes -->
+      <section class="card pad" id="pCommon">
+        <p class="panel-title">Igual en los dos casos</p>
+        <div class="field"><span class="lbl">Ciudad</span><select id="ciudad"></select></div>
+        <div class="field"><span class="lbl">Potencia instalada <output id="kwpO"></output></span><input type="range" id="kwp" min="1" max="10" step="0.1" aria-label="Potencia instalada"></div>
+        <label class="switch"><input type="checkbox" id="useCons"> Comparar con un consumo</label>
+        <div class="cons-box">
+          <div class="field"><span class="lbl">Consumo anual <output id="consO"></output></span><input type="range" id="cons" min="1000" max="10000" step="100" aria-label="Consumo anual"></div>
+          <div class="field"><span class="lbl">Cómo se reparte en el día</span><select id="perfil"></select></div>
+          <p class="note">Los perfiles son <b>de ejemplo</b>: formas ilustrativas, no medidas. Para usar el tuyo, abre los ajustes avanzados.</p>
+        </div>
+        <details class="adv">
+          <summary>Ajustes avanzados</summary>
+          <div>
+            <div class="field"><span class="lbl">Reflexión del suelo (albedo) <output id="albO"></output></span><input type="range" id="alb" min="0.1" max="0.4" step="0.05"></div>
+            <div class="field"><span class="lbl">Tu perfil: 24 valores, de 0h a 23h</span>
+              <textarea id="mio" rows="3" placeholder="Ej.: 0.3, 0.25, 0.2, … (kWh de cada hora o pesos relativos)"></textarea></div>
+            <p class="note" id="mioMsg">Pega los consumos de un día típico (por ejemplo, de la web de tu distribuidora). Se escalan al consumo anual de arriba.</p>
+          </div>
+        </details>
+      </section>
+    </div>
+
+    <div class="stage">
+      <!-- Escena y resultados -->
+      <section id="pScene" style="display:grid;gap:12px">
+        <div class="pair">
+          <article class="card case a" id="caseA">
+            <div class="case-head"><span class="badge">A</span><h3 id="tA"></h3><button class="pin" data-c="a" id="pinA">Fijar</button></div>
+            <canvas id="cvA" aria-label="Casa del caso A con sus paneles"></canvas>
+            <div class="irr" id="irrA"></div>
+            <div class="kpis" id="kA"></div>
+          </article>
+          <article class="card case b" id="caseB">
+            <div class="case-head"><span class="badge">B</span><h3 id="tB"></h3><button class="pin" data-c="b" id="pinB">Fijar</button></div>
+            <canvas id="cvB" aria-label="Casa del caso B con sus paneles"></canvas>
+            <div class="irr" id="irrB"></div>
+            <div class="kpis" id="kB"></div>
+          </article>
+        </div>
+        <div class="card timebar">
+          <button class="play" id="play" aria-label="Reproducir el día">▶</button>
+          <div class="field"><span class="lbl">Hora <output id="horaO"></output></span><input type="range" id="hora" min="5" max="22" step="0.25" aria-label="Hora del día"></div>
+          <div class="field mes"><span class="lbl">Mes <output id="mesO"></output></span><input type="range" id="mes" min="0" max="11" step="1" aria-label="Mes"></div>
+        </div>
+      </section>
+
+      <!-- Gráfica del día -->
+      <section class="card chart" id="pChart">
+        <div class="chart-head"><h3>Cómo se reparte la producción en el día</h3><span class="note" id="chartSub"></span></div>
+        <div class="legend"><span><i style="background:var(--blue)"></i>Caso A</span><span><i style="background:var(--coral)"></i>Caso B</span><span class="cons-box"><i class="dash"></i>Consumo (ejemplo)</span><span class="cons-box"><i class="area"></i>Parte que coincide</span></div>
+        <canvas id="cvDay" aria-label="Producción media por horas de los dos casos"></canvas>
+        <div class="cons-cta"><span>¿Cuánto aprovecharías en casa?</span><button class="btn btn-sm btn-ghost" id="ctaCons">Añadir un consumo de ejemplo</button></div>
+        <p class="note" style="padding:6px 16px 14px;margin:0">Día medio del mes elegido. Potencia media en cada hora (kWh en esa hora = kW medios).</p>
+      </section>
+    </div>
+  </div>
+
+  <section class="card verdict" style="margin-top:16px" id="verdict"></section>
+
+  <div class="grid2">
+    <section class="card months">
+      <div class="chart-head"><h3>Producción mes a mes</h3></div>
+      <div class="legend"><span><i style="background:var(--blue)"></i>Caso A</span><span><i style="background:var(--coral)"></i>Caso B</span></div>
+      <canvas id="cvMes" aria-label="Producción mensual de los dos casos"></canvas>
+    </section>
+    <section class="card pad">
+      <h3 style="font-size:1.05rem">¿Y esto dónde lo voy a ver en la vida real?</h3>
+      <p>En los tejados a dos aguas. Muchas casas tienen la cumbrera de norte a sur: no hay una cara al sur, pero sí una al este y otra al oeste. Repartir los paneles entre las dos produce algo menos al año, pero empieza antes por la mañana y acaba más tarde.</p>
+      <p>En naves con cubierta plana también se usa la estructura este-oeste: los paneles se apoyan unos contra otros, caben más en el mismo espacio y casi no se hacen sombra.</p>
+      <p class="note">Si te dan a elegir, lo que importa no es solo cuánto produces, sino cuánto coincide con lo que gastas. Lo que no consumes se vierte a la red a un precio más bajo.</p>
+    </section>
+  </div>
+
+  <section class="entry">
+    <a class="card pad" href="fotovoltaica.html?tipo=casa"><span class="chip sun">Casa</span><h3>Dimensiona la instalación de tu casa</h3><p>Número de placas, tensiones, inversor y protecciones.</p></a>
+    <a class="card pad" href="fotovoltaica.html?tipo=nave"><span class="chip blue">Nave</span><h3>Dimensiona una nave o almacén</h3><p>Trifásica, cadenas largas y fusibles por cadena.</p></a>
+    <a class="card pad" href="fotovoltaica.html?tipo=central"><span class="chip violet">Central</span><h3>Dimensiona una central solar</h3><p>Megavatios, 1.500 V, inversores y transformadores.</p></a>
+  </section>
+
+  <section class="card pad how" id="como-se-calcula">
+    <h2>Cómo se calcula</h2>
+    <p>Las cifras de esta página salen del modelo descrito aquí, sin retoques. El código está en <a href="js/solar-modelo.js">js/solar-modelo.js</a> y los datos en <a href="datos/sol-horario.js">datos/sol-horario.js</a>.</p>
+
+    <h3>1. Dónde está el sol, hora a hora</h3>
+    <p>Para cada ciudad y cada mes se usa el «día medio» de Klein (el 17 de enero, el 16 de febrero, etc.) y se calcula la posición del sol cada 30 minutos en <b>hora oficial</b> (con horario de verano). La hora oficial importa: en la península el sol está en lo más alto hacia las 14:00 en verano.</p>
+
+    <h3>2. Cuánta luz llega con el cielo despejado</h3>
+    <p>Modelo de cielo despejado de Ineichen y Perez (2002) con la turbidez de Linke mensual de cada lugar (Remund y otros, 2003), calculado con la librería abierta pvlib. Da la irradiancia directa normal (DNI) y la difusa horizontal (DHI), en W/m².</p>
+
+    <h3>3. Cuánta llega a cada panel</h3>
+    <div class="eq">G<sub>plano</sub> = DNI · cos θ · IAM(θ) + DHI · (1 + cos β)/2 + GHI · ρ · (1 − cos β)/2</div>
+    <ul>
+      <li>θ: ángulo entre el sol y la perpendicular del panel. β: inclinación. ρ: albedo del suelo (0,2 por defecto).</li>
+      <li>IAM: pérdidas por reflexión cuando la luz llega rasante (Martin y Ruiz, 2001, a<sub>r</sub> = 0,16).</li>
+      <li>Difusa con cielo isótropo (Liu y Jordan). En «este + oeste», la mitad de la potencia mira a cada lado.</li>
+    </ul>
+
+    <h3>4. De luz a kWh, calibrado con datos reales</h3>
+    <div class="eq">E<sub>hora</sub> [kWh] = P<sub>instalada</sub> [kWp] · G<sub>plano</sub> [kW/m²] · 1 h · k<sub>ciudad</sub></div>
+    <p>El factor k<sub>ciudad</sub> es único por ciudad y se ajusta para que una instalación al sur con la inclinación óptima produzca exactamente lo que da <b>PVGIS 5.3</b> (Comisión Europea, JRC) con un 14 % de pérdidas del sistema. Ese factor resume a la vez las nubes medias, la temperatura de los paneles, el cableado y el inversor. Ahora mismo, en <span id="kCity"></span>: k = <span id="kVal"></span>, para <span id="kPv"></span> kWh/kWp al año con <span id="kOpt"></span>.</p>
+
+    <h3>5. Qué parte aprovechas en casa</h3>
+    <div class="eq">Autoconsumo = Σ<sub>meses</sub> días · Σ<sub>horas</sub> mín(producción<sub>h</sub>, consumo<sub>h</sub>)</div>
+    <ul>
+      <li><b>Aprovechas:</b> autoconsumo / producción. <b>Cubre:</b> autoconsumo / consumo anual. <b>Excedentes:</b> producción − autoconsumo.</li>
+      <li>El consumo se reparte igual todos los días del año según el perfil elegido.</li>
+    </ul>
+
+    <h3>Qué datos son de ejemplo</h3>
+    <table>
+      <tr><th>Dato</th><th>Origen</th></tr>
+      <tr><td>Producción anual por kWp e inclinación óptima</td><td>PVGIS 5.3, capitales de provincia, 14 % de pérdidas</td></tr>
+      <tr><td>Forma horaria y estacional</td><td>Geometría solar + cielo despejado Ineichen-Perez (pvlib 0.16), turbidez de Linke mensual</td></tr>
+      <tr><td>Perfiles de consumo</td><td><b>Ejemplo ilustrativo</b> creado para esta página, no medido</td></tr>
+      <tr><td>Consumo anual inicial (3.500 kWh) y potencia (3,6 kWp)</td><td><b>Ejemplo</b>, cámbialos por los tuyos</td></tr>
+    </table>
+
+    <h3>Qué simplifica y hasta dónde llega</h3>
+    <ul>
+      <li><b>Día medio, no días reales.</b> No hay días nublados y días de sol, sino uno medio por mes. Eso suaviza las curvas y hace que el autoconsumo calculado sea algo optimista.</li>
+      <li><b>Nubes repartidas por igual.</b> La forma de cada día es la de cielo despejado. Con nubes, la luz difusa pesa más y la diferencia entre sur y este-oeste se reduce un poco. Como contraste, la fórmula de pérdidas del IDAE da un 28 % menos para una cara al este a 30°, y este modelo da en torno a un 20-25 % menos.</li>
+      <li><b>Sin sombras</b> de chimeneas, árboles o edificios, y sin recorte del inversor.</li>
+      <li><b>Consumo igual todo el año.</b> En una casa real cambia entre invierno y verano y entre semana y fin de semana.</li>
+      <li>Es una herramienta para aprender y comparar. Un proyecto real lo calcula un instalador con datos de tu tejado.</li>
+    </ul>
+    <h3>Fuentes</h3>
+    <ul class="note">
+      <li>PVGIS 5.3, Comisión Europea, Joint Research Centre.</li>
+      <li>Ineichen, P. y Perez, R. (2002). A new airmass independent formulation for the Linke turbidity coefficient. Solar Energy 73(3).</li>
+      <li>Remund, J. y otros (2003). Worldwide Linke turbidity information. ISES Solar World Congress.</li>
+      <li>Martin, N. y Ruiz, J. M. (2001). Calculation of the PV modules angular losses under field conditions. Solar Energy Materials and Solar Cells 70.</li>
+      <li>Klein, S. A. (1977). Calculation of monthly average insolation on tilted surfaces. Solar Energy 19.</li>
+      <li>Holmgren, W. y otros, pvlib python (2018), Journal of Open Source Software 3(29).</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="site-foot"><div class="wrap"><span>Techqualtium · gratis y sin registro</span><a href="/ingenieria/">Todos los simuladores</a><a href="/formulas/">Fórmulas</a><a class="sp" href="/#sobre">Quién está detrás</a></div></footer>
+<div class="toast" id="toast">Enlace copiado</div>
+
+<script src="datos/sol-horario.js"></script>
+<script src="datos/colaboradores.js"></script>
+<script src="js/solar-modelo.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const fmt = (x, d = 0) => Number(x).toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d });
+const DEF = { ciudad: "Madrid", kwp: 3.6, a: { tipo: "sur", incl: 30, az: 0 }, b: { tipo: "eo", incl: 30, az: 90 }, cons: 3500, perfil: "fuera", useCons: false, alb: 0.2, ref: null };
+const S = JSON.parse(JSON.stringify(DEF));
+let edit = "a", mes = 5, hora = 10, mio = null, playing = false;
+
+// ---------- estado desde el enlace ----------
+function parseCase(t) {
+  if (!t) return null; const p = t.split("-");
+  const inc = v => Math.max(5, Math.min(55, +v || 30));
+  if (p[0] === "sur") return { tipo: "sur", incl: inc(p[1]), az: 0 };
+  if (p[0] === "eo") return { tipo: "eo", incl: inc(p[1]), az: 90 };
+  const m = t.match(/^az-(-?\d+)-(\d+)$/);
+  if (m) return { tipo: "az", az: Math.max(-120, Math.min(120, +m[1])), incl: Math.max(5, Math.min(55, +m[2])) };
+  return null;
+}
+const caseStr = c => c.tipo === "az" ? `az-${c.az}-${c.incl}` : `${c.tipo}-${c.incl}`;
+(function readURL() {
+  const q = new URLSearchParams(location.search);
+  const socio = q.get("socio");
+  if (socio && COLABORADORES[socio]) {
+    const C = COLABORADORES[socio];
+    $("partner").hidden = false;
+    $("partner").innerHTML = `<b>Colaboración comercial:</b> versión preparada para ${C.nombre}. Los equipos salen de sus fichas técnicas; el método de cálculo es el mismo que el de la versión pública.`;
+    const c = C.caso || {}; for (const k of ["ciudad", "kwp", "cons", "perfil"]) if (c[k] != null) S[k] = c[k];
+    if (c.a) S.a = parseCase(c.a) || S.a; if (c.b) S.b = parseCase(c.b) || S.b; if (c.cons) S.useCons = true;
+  }
+  if (q.get("ciudad") && SOL_ES.some(c => c.n === q.get("ciudad"))) S.ciudad = q.get("ciudad");
+  if (q.get("kwp")) S.kwp = Math.min(10, Math.max(1, +q.get("kwp") || S.kwp));
+  S.a = parseCase(q.get("a")) || S.a; S.b = parseCase(q.get("b")) || S.b;
+  if (q.get("cons")) { S.cons = Math.min(10000, Math.max(1000, +q.get("cons") || S.cons)); S.useCons = true; }
+  if (q.get("perfil") && SOLAR.PERFILES[q.get("perfil")]) S.perfil = q.get("perfil");
+  if (q.get("ref") === "a" || q.get("ref") === "b") S.ref = q.get("ref");
+  if (q.get("mes")) mes = Math.min(11, Math.max(0, +q.get("mes") - 1 || 0));
+  if (S.ref === "a") edit = "b";
+})();
+function shareURL() {
+  const q = new URLSearchParams({ caso: "sur-vs-este-oeste", ciudad: S.ciudad, kwp: S.kwp, a: caseStr(S.a), b: caseStr(S.b) });
+  if (S.useCons) { q.set("cons", S.cons); q.set("perfil", S.perfil); }
+  if (S.ref) q.set("ref", S.ref);
+  const socio = new URLSearchParams(location.search).get("socio"); if (socio) q.set("socio", socio);
+  return location.origin + location.pathname + "?" + q.toString();
+}
+
+// ---------- controles ----------
+$("ciudad").innerHTML = SOL_ES.map(c => `<option>${c.n}</option>`).join("");
+$("perfil").innerHTML = Object.entries(SOLAR.PERFILES).map(([k, p]) => `<option value="${k}">${p.n} (ejemplo)</option>`).join("") + `<option value="mio">El mío (ajustes avanzados)</option>`;
+const caseName = c => c.tipo === "sur" ? "Sur" : c.tipo === "eo" ? "Este + oeste" : (c.az === 0 ? "Sur" : `${Math.abs(c.az)}° al ${c.az < 0 ? "este" : "oeste"}`);
+const azTxt = a => a === 0 ? "sur" : `${Math.abs(a)}° hacia el ${a < 0 ? "este" : "oeste"}`;
+
+function syncControls() {
+  const c = S[edit];
+  document.querySelectorAll(".edit-tabs button").forEach(b => { b.classList.toggle("on", b.dataset.c === edit); b.disabled = S.ref === b.dataset.c; });
+  document.querySelectorAll("#tipo button").forEach(b => b.classList.toggle("on", b.dataset.v === c.tipo));
+  $("azBox").style.display = c.tipo === "az" ? "" : "none";
+  $("az").value = c.az; $("azO").textContent = azTxt(c.az);
+  $("incl").value = c.incl; $("inclO").textContent = c.incl + "°";
+  for (const c of ["a", "b"]) { const b = $("pin" + c.toUpperCase()); b.classList.toggle("on", S.ref === c); b.textContent = S.ref === c ? "Referencia ✓" : "Fijar"; b.setAttribute("aria-pressed", S.ref === c); }
+  $("ciudad").value = S.ciudad; $("kwp").value = S.kwp; $("kwpO").textContent = fmt(S.kwp, 1) + " kWp";
+  $("useCons").checked = S.useCons; $("cons").value = S.cons; $("consO").textContent = fmt(S.cons) + " kWh/año";
+  $("perfil").value = S.perfil === "mio" && !mio ? "fuera" : S.perfil;
+  $("alb").value = S.alb; $("albO").textContent = fmt(S.alb, 2);
+  $("hora").value = hora; $("mes").value = mes;
+  document.body.classList.toggle("with-cons", S.useCons);
+}
+document.querySelectorAll(".edit-tabs button").forEach(b => b.onclick = () => { if (S.ref === b.dataset.c) return; edit = b.dataset.c; syncControls(); });
+document.querySelectorAll("#tipo button").forEach(b => b.onclick = () => {
+  const c = S[edit]; c.tipo = b.dataset.v;
+  if (c.tipo === "az" && c.az === 90) c.az = -45;
+  if (c.tipo === "eo") c.az = 90; if (c.tipo === "sur") c.az = 0;
+  update();
+});
+$("az").oninput = () => { S[edit].az = +$("az").value; update(); };
+$("incl").oninput = () => { S[edit].incl = +$("incl").value; update(); };
+document.querySelectorAll(".pin").forEach(b => b.onclick = () => {
+  const c = b.dataset.c;
+  if (S.ref === c) S.ref = null; else { S.ref = c; edit = c === "a" ? "b" : "a"; }
+  update();
+});
+$("ciudad").onchange = () => { S.ciudad = $("ciudad").value; update(); };
+$("kwp").oninput = () => { S.kwp = +$("kwp").value; update(); };
+$("useCons").onchange = () => { S.useCons = $("useCons").checked; update(); };
+$("ctaCons").onclick = () => { S.useCons = true; update(); if (matchMedia("(max-width: 960px)").matches) $("pCommon").scrollIntoView({ behavior: "smooth", block: "start" }); };
+$("cons").oninput = () => { S.cons = +$("cons").value; update(); };
+$("perfil").onchange = () => { S.perfil = $("perfil").value; if (S.perfil === "mio" && !mio) { document.querySelector("details.adv").open = true; $("mio").focus(); } update(); };
+$("alb").oninput = () => { S.alb = +$("alb").value; update(); };
+$("mio").oninput = () => {
+  const v = $("mio").value.split(/[\s;,]+/).map(x => parseFloat(x.replace(",", "."))).filter(x => !isNaN(x) && x >= 0);
+  if (v.length === 24) { mio = v; S.perfil = "mio"; S.useCons = true; $("mioMsg").textContent = "Perfil propio aplicado: 24 valores, escalados a tu consumo anual."; }
+  else { mio = null; $("mioMsg").textContent = `Llevas ${v.length} de 24 valores.`; if (S.perfil === "mio") S.perfil = "fuera"; }
+  update();
+};
+$("hora").oninput = () => { hora = +$("hora").value; drawLive(); };
+$("mes").oninput = () => { mes = +$("mes").value; drawAll(); };
+$("play").onclick = () => { playing = !playing; $("play").textContent = playing ? "❚❚" : "▶"; if (playing && hora >= 21.9) hora = 5; };
+$("share").onclick = async () => {
+  const u = shareURL();
+  try { await navigator.clipboard.writeText(u); } catch (e) { prompt("Copia este enlace:", u); return; }
+  $("toast").classList.add("show"); setTimeout(() => $("toast").classList.remove("show"), 1600);
+};
+
+// ---------- cálculo y dibujo ----------
+let R = {};
+function compute() {
+  const city = SOL_ES.find(c => c.n === S.ciudad);
+  const pesos = S.perfil === "mio" && mio ? mio : SOLAR.PERFILES[S.perfil === "mio" ? "fuera" : S.perfil].w;
+  const cons = S.useCons ? SOLAR.consumoHorario(S.cons, pesos) : null;
+  R = { city, cons, A: SOLAR.calcular(city, S.a, S.kwp, S.alb, cons), B: SOLAR.calcular(city, S.b, S.kwp, S.alb, cons) };
+}
+function kpis(r) {
+  return `<div class="kpi"><b>${fmt(r.total)}</b><span>kWh al año</span></div>
+    <div class="kpi"><b>${fmt(r.especifico)}</b><span>kWh por kWp</span></div>
+    <div class="kpi"><b>${fmt(r.pico, 1)}</b><span>kW pico (día medio)</span></div>
+    <div class="kpi cons"><b>${r.autoPct != null ? fmt(r.autoPct * 100) + " %" : "–"}</b><span>aprovechado en casa</span></div>
+    <div class="kpi cons"><b>${r.cobertura != null ? fmt(r.cobertura * 100) + " %" : "–"}</b><span>consumo cubierto</span></div>
+    <div class="kpi cons"><b>${r.excedente != null ? fmt(r.excedente) : "–"}</b><span>kWh/año a la red</span></div>`;
+}
+function texts() {
+  const { A, B, city } = R;
+  $("tA").textContent = caseName(S.a) + " · " + S.a.incl + "°"; $("tB").textContent = caseName(S.b) + " · " + S.b.incl + "°";
+  $("caseA").classList.toggle("locked", S.ref === "a"); $("caseB").classList.toggle("locked", S.ref === "b");
+  $("kA").innerHTML = kpis(A); $("kB").innerHTML = kpis(B);
+  $("assume").innerHTML = [`Misma ciudad: ${city.n}`, `Misma potencia: ${fmt(S.kwp, 1)} kWp`, `Producción calibrada con PVGIS 5.3`, `Día medio de cada mes`, S.useCons ? `Consumo: ${fmt(S.cons)} kWh/año, ${S.perfil === "mio" ? "perfil propio" : "perfil de ejemplo"}` : "Sin consumo"]
+    .map((t, i) => `<span class="chip ${i === 4 && S.useCons ? "green" : ""}">${t}</span>`).join("") + ` <a class="chip" href="#como-se-calcula" style="text-decoration:none">Cómo se calcula ↓</a>`;
+  $("sticky").innerHTML = `<span class="sa">A <b>${fmt(A.total)}</b> kWh${S.useCons ? ` · ${fmt(A.autoPct * 100)}% casa` : ""}</span><span class="sb">B <b>${fmt(B.total)}</b> kWh${S.useCons ? ` · ${fmt(B.autoPct * 100)}% casa` : ""}</span>`;
+  // conclusión
+  const d = (B.total / A.total - 1) * 100;
+  let h = `<h3>Qué dice la comparación</h3><p>El caso B produce <b>${fmt(Math.abs(d), 0)} % ${d < 0 ? "menos" : "más"}</b> al año que el A (${fmt(B.total)} frente a ${fmt(A.total)} kWh) con los mismos ${fmt(S.kwp, 1)} kWp en ${city.n}.</p>`;
+  const dp = (B.pico / A.pico - 1) * 100;
+  if (Math.abs(dp) >= 3) h += `<p>Su pico de mediodía es un ${fmt(Math.abs(dp))} % ${dp < 0 ? "más bajo" : "más alto"}: ${dp < 0 ? "la producción se reparte más a lo largo del día" : "concentra más la producción al mediodía"}.</p>`;
+  if (S.useCons) {
+    const da = B.auto - A.auto;
+    h += `<p>Con este consumo, en casa aprovecharías <b>${fmt(B.auto)} kWh</b> con B y <b>${fmt(A.auto)} kWh</b> con A: ${Math.abs(da) < 20 ? "prácticamente lo mismo" : `${fmt(Math.abs(da))} kWh ${da > 0 ? "más con B" : "más con A"}`}. ${A.excedente > B.excedente ? "La diferencia de producción se va casi toda a excedentes, que se pagan más baratos." : ""}</p>`;
+  } else h += `<p class="note">Activa «Comparar con un consumo» para ver qué parte de cada producción coincide con lo que gastas.</p>`;
+  $("verdict").innerHTML = h;
+  $("kCity").textContent = city.n; $("kVal").textContent = fmt(A.k, 3); $("kPv").textContent = fmt(city.pvgis); $("kOpt").textContent = `sur y ${city.bopt}° de inclinación`;
+}
+function fit(cv) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
+  if (w && h && (cv.width !== w || cv.height !== h)) { cv.width = w; cv.height = h; }
+  return dpr;
+}
+function drawLive() {
+  const m = R.city.m[mes];
+  const px = fit($("cvA")); fit($("cvB"));
+  const ia = SOLAR.dibujarCasa($("cvA"), S.a, m, hora, { albedo: S.alb, px });
+  const ib = SOLAR.dibujarCasa($("cvB"), S.b, m, hora, { albedo: S.alb, px });
+  const hTxt = `${String(Math.floor(hora)).padStart(2, "0")}:${String(Math.round((hora % 1) * 60)).padStart(2, "0")}`;
+  $("horaO").textContent = hTxt;
+  const hi = Math.min(23, Math.floor(hora));
+  $("irrA").textContent = ia ? `${hTxt} · ${fmt(ia)} W/m² · ${fmt(R.A.prod[mes][hi], 2)} kW` : `${hTxt} · noche`;
+  $("irrB").textContent = ib ? `${hTxt} · ${fmt(ib)} W/m² · ${fmt(R.B.prod[mes][hi], 2)} kW` : `${hTxt} · noche`;
+  const pd = fit($("cvDay"));
+  SOLAR.dibujarDia($("cvDay"), [{ v: R.A.prod[mes], color: "#1f6feb", soft: "rgba(31,111,235,.16)" }, { v: R.B.prod[mes], color: "#e5533d", soft: "rgba(229,83,61,.14)" }], R.cons, { hora, font: pd });
+}
+function drawAll() {
+  $("mesO").textContent = SOLAR.MESES[mes];
+  const dA = R.A.prod[mes].reduce((a, b) => a + b, 0), dB = R.B.prod[mes].reduce((a, b) => a + b, 0);
+  $("chartSub").textContent = `${SOLAR.MESES[mes]} · A ${fmt(dA, 1)} kWh/día · B ${fmt(dB, 1)} kWh/día${R.cons ? ` · consumo ${fmt(R.cons.reduce((a, b) => a + b, 0), 1)} kWh/día` : ""}`;
+  drawLive();
+  const pm = fit($("cvMes"));
+  SOLAR.dibujarMeses($("cvMes"), [{ v: R.A.mensual, color: "#1f6feb" }, { v: R.B.mensual, color: "#e5533d" }], { font: pm, mes });
+}
+function update() { compute(); syncControls(); texts(); drawAll(); }
+addEventListener("resize", () => drawAll());
+let last = 0;
+function loop(t) {
+  if (playing && t - last > 60) { last = t; hora += 0.1; if (hora > 22) { hora = 22; playing = false; $("play").textContent = "▶"; } $("hora").value = hora; drawLive(); }
+  requestAnimationFrame(loop);
+}
+update(); requestAnimationFrame(loop);
+if (document.fonts) document.fonts.ready.then(drawAll);
+</script>
+</body>
+</html>

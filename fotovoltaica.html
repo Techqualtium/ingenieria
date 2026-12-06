@@ -137,6 +137,9 @@
         <h3>Resultado</h3>
         <div class="res" id="res"></div>
       </div>
+      <a class="lesson-btn" href="solar-orientacion.html?caso=sur-vs-este-oeste">
+        <span>Antes de dimensionar</span><b>¿Sur o este-oeste?</b><small>Compara dos orientaciones con tu consumo</small>
+      </a>
       <a class="lesson-btn" href="https://techqualtium.github.io/formulas/lecciones/fotovoltaica.pdf" target="_blank" rel="noopener">
         <span>Ver PDF y explicaciones</span><b>Introducción a la fotovoltaica</b><small>Células, tensión, inversor, baterías, protecciones y cálculo paso a paso</small>
       </a>
@@ -492,7 +495,7 @@ function drawMonthly() {
   if (cons) { gm.fillStyle = COL.ac; gm.fillText("- - consumo medio", W - 170, padT - 8); }
 }
 
-applyPreset("casa");
+{ const t = new URLSearchParams(location.search).get("tipo"); applyPreset(["casa", "nave", "central", "custom"].includes(t) ? t : "casa"); }
 if (document.fonts) document.fonts.ready.then(() => { draw(); drawMonthly(); });
 </script>
 </body>

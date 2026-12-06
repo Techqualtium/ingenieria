@@ -4,49 +4,112 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Simuladores de ingeniería · Techqualtium</title>
-<meta name="description" content="Simuladores de ingeniería aplicada al mundo real: rayos, motor V6, campo magnético de líneas de alta tensión, aerogenerador, instalación fotovoltaica.">
-<meta name="theme-color" content="#111315">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap">
-<link rel="stylesheet" href="sim.css">
+<meta name="description" content="Catálogo de simuladores de ingeniería: orientación solar, dimensionado fotovoltaico de casa, nave o central, aerogenerador, campo magnético de líneas, tensión de paso de un rayo, motor y círculo unitario.">
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="/lab.css">
+<style>
+  h1 { font-size: clamp(1.8rem, 4.6vw, 2.6rem); margin: 10px 0 6px; }
+  .lead { color: var(--ink2); font-size: 1.08rem; max-width: 44em; }
+  .group { margin-top: 30px; }
+  .group h2 { font-size: 1.15rem; display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .group h2 i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 980px) { .list { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 600px) { .list { grid-template-columns: 1fr; } }
+  .item { display: grid; gap: 6px; align-content: start; text-decoration: none; color: var(--ink); padding: 16px 18px; }
+  a.item:hover, .item:has(> a.main:hover) { border-color: var(--blue); }
+  .item h3 { font-size: 1.08rem; margin: 0; }
+  .item h3 a { color: inherit; text-decoration: none; }
+  .item p { margin: 0; color: var(--ink2); font-size: .93rem; }
+  .item .scope { font-size: .82rem; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 6px; margin-top: 2px; }
+  .item .entries { display: flex; flex-wrap: wrap; gap: 6px; }
+  .item .entries a { text-decoration: none; }
+  .new { font-family: var(--mono); font-size: .7rem; color: #fff; background: var(--blue); border-radius: 4px; padding: 1px 6px; margin-left: 6px; vertical-align: 2px; }
+  .soon { margin-top: 26px; font-size: .9rem; color: var(--muted); }
+</style>
 </head>
 <body>
-<main>
-  <div class="top"><a href="https://techqualtium.github.io/">← Techqualtium</a></div>
-  <h1>Simuladores de ingeniería</h1>
-  <p class="lead">Toca uno, mueve los deslizadores y mira qué pasa. Datos contrastados, fuentes al final de cada simulador.</p>
-
-  <div class="list">
-    <a class="item" href="rayo.html">
-      <span class="num">01</span>
-      <div><h2>Simulador de rayo</h2><p>A cámara lenta, con una persona cerca: energía, tiempos y a qué distancia es peligroso.</p></div>
-    </a>
-    <a class="item" href="motor-v6.html">
-      <span class="num">02</span>
-      <div><h2>Simulador de motor</h2><p>De 1 a 12 cilindros: compresión, turbo, mezcla y avance. Par, potencia, consumo y curva. Y después, a dar una vuelta en circuito.</p></div>
-    </a>
-    <a class="item" href="campo-magnetico.html">
-      <span class="num">03</span>
-      <div><h2>¿Cuánto campo llega desde una torre de alta tensión?</h2><p>Tu casa o tú a 10, 100 o 1.000 m de la línea, frente al límite legal de 100 µT.</p></div>
-    </a>
-    <a class="item" href="aerogenerador.html">
-      <span class="num">04</span>
-      <div><h2>Simulador de aerogenerador</h2><p>Rotor, Betz, multiplicadora, generador e inversor. Mar, llanura, colina o bosque: cuánta energía da según el sitio y la altura.</p></div>
-    </a>
-    <a class="item" href="circulo-unitario.html">
-      <span class="num">05</span>
-      <div><h2>Círculo unitario</h2><p>Ángulos notables en grados y radianes, seno y coseno exactos y su onda.</p></div>
-    </a>
-    <a class="item" href="fotovoltaica.html">
-      <span class="num">06</span>
-      <div><h2>Dimensiona tu instalación solar</h2><p>Tu casa, una nave o una central: placas, cadenas, tensiones, inversor, protecciones, batería y producción según tu ciudad.</p></div>
-    </a>
-    <div class="item soon">
-      <span class="num">07</span>
-      <div><h2>Próximamente</h2><p>Turbo e intercooler, frenada, aerodinámica…</p></div>
-    </div>
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Techqualtium, inicio"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1f6feb"/><path d="M5 17c3 0 3.5-7 6.5-7s3.5 12 6.5 12 3.5-7 6.5-7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="25" cy="8" r="3" fill="#f0a500"/></svg><span>techqual<b>tium</b></span></a>
+    <nav class="site-nav"><a href="/ingenieria/" class="on">Simuladores</a><a href="/formulas/">Fórmulas</a><a href="/#lecciones">Lecciones</a><a href="/#sobre">Quién está detrás</a></nav>
   </div>
+</header>
+<main class="wrap">
+  <p class="crumbs"><a href="/">Inicio</a> / Simuladores</p>
+  <h1>Simuladores de ingeniería</h1>
+  <p class="lead">Cada simulador parte de una pregunta de la vida real. Cambia una variable, mira el efecto y, si quieres, abre el cálculo: fórmulas, unidades, fuentes y límites del modelo.</p>
 
-  <footer>Gratis y sin registro · <a href="https://techqualtium.github.io/">techqualtium.github.io</a></footer>
+  <section class="group">
+    <h2><i style="background:var(--sun)"></i>Energía solar</h2>
+    <div class="list">
+      <a class="card item" href="solar-orientacion.html?caso=sur-vs-este-oeste">
+        <h3>¿Sur o este-oeste? Compara dos tejados <span class="new">NUEVO</span></h3>
+        <p>Misma potencia y ciudad, dos orientaciones: producción hora a hora, al año y qué parte coincide con tu consumo.</p>
+        <span class="scope">Día medio de cada mes, calibrado con PVGIS 5.3. Sin sombras.</span>
+      </a>
+      <div class="card item">
+        <h3><a class="main" href="fotovoltaica.html?tipo=casa">Dimensiona una instalación solar</a></h3>
+        <p>Número de placas, cadenas, tensiones con frío y con calor, inversor, protecciones, batería y producción.</p>
+        <span class="entries"><a class="chip sun" href="fotovoltaica.html?tipo=casa">Casa</a><a class="chip blue" href="fotovoltaica.html?tipo=nave">Nave o almacén</a><a class="chip violet" href="fotovoltaica.html?tipo=central">Central</a></span>
+        <span class="scope">Prediseño didáctico; el proyecto real lo firma un instalador.</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="group">
+    <h2><i style="background:var(--green)"></i>Eólica</h2>
+    <div class="list">
+      <a class="card item" href="aerogenerador.html">
+        <h3>¿Cuánta energía da un aerogenerador según el sitio?</h3>
+        <p>Rotor, límite de Betz, multiplicadora y generador. Mar, llanura, colina o bosque, y cómo cambia el viento con la altura.</p>
+        <span class="scope">Viento medio con perfil logarítmico; sin estelas entre turbinas.</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="group">
+    <h2><i style="background:var(--violet)"></i>Líneas eléctricas y seguridad</h2>
+    <div class="list">
+      <a class="card item" href="campo-magnetico.html">
+        <h3>¿Cuánto campo magnético llega a tu casa desde una línea de alta tensión?</h3>
+        <p>A 10, 100 o 1.000 m de la línea, frente al límite de 100 µT del RD 1066/2001.</p>
+        <span class="scope">Tres conductores rectos e infinitos con corrientes típicas; el campo real varía con la carga de la línea.</span>
+      </a>
+      <a class="card item" href="rayo.html">
+        <h3>Cómo cambia la tensión de paso con la distancia a un rayo</h3>
+        <p>Un rayo a cámara lenta sobre un árbol: energía, tiempos y cómo baja la tensión entre tus pies al alejarte.</p>
+        <span class="scope">Valores de pico estimados con suelo uniforme. No indica una distancia segura: con tormenta, ningún sitio al aire libre lo es.</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="group">
+    <h2><i style="background:var(--coral)"></i>Máquinas</h2>
+    <div class="list">
+      <a class="card item" href="motor-v6.html">
+        <h3>¿Qué cambia en un motor si tocas la compresión o el turbo?</h3>
+        <p>De 1 a 12 cilindros: par, potencia, consumo y curva. Después, mételo en un coche y dale una vuelta en circuito.</p>
+        <span class="scope">Coeficientes didácticos; no es el mapa de ningún motor real.</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="group">
+    <h2><i style="background:var(--blue)"></i>Matemáticas para ingeniería</h2>
+    <div class="list">
+      <a class="card item" href="circulo-unitario.html">
+        <h3>¿De dónde sale la onda de la corriente alterna?</h3>
+        <p>El círculo unitario: ángulos notables, seno y coseno exactos, y la onda que dibujan al girar.</p>
+        <span class="scope">Con lección en PDF.</span>
+      </a>
+    </div>
+  </section>
+
+  <p class="soon">En preparación: caída de tensión en líneas largas y producción eólica al cambiar la altura del buje.</p>
 </main>
+<footer class="site-foot"><div class="wrap"><span>Techqualtium · gratis y sin registro</span><a href="/">Inicio</a><a href="/formulas/">Fórmulas</a><a class="sp" href="/#sobre">Quién está detrás</a></div></footer>
 </body>
 </html>

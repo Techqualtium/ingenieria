@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Simulador de rayo · Techqualtium</title>
-<meta name="description" content="Simulador de rayo a cámara lenta: líder escalonado, conexión y descarga de retorno. Energía, temperatura y a qué distancia es peligroso para una persona.">
+<meta name="description" content="Simulador de rayo a cámara lenta: líder escalonado, conexión y descarga de retorno. Energía, temperatura y cómo cambia la tensión de paso con la distancia.">
 <meta name="theme-color" content="#111315">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap">
 <link rel="stylesheet" href="sim.css">
@@ -157,8 +157,9 @@
       </div>
       <div>
         <div class="panel">
-          <h3>¿A qué distancia es peligroso?</h3>
+          <h3>Cómo cambia la tensión de paso con la distancia</h3>
           <p style="color:var(--muted);margin-top:0">Rayo de <span id="r_I"></span> en un árbol, suelo <span id="r_soil"></span>. Valores de pico, duran microsegundos.</p>
+          <p style="color:var(--muted);font-size:.88rem;margin-top:0">Es una estimación con suelo uniforme. No indica una distancia segura: con tormenta, ningún sitio al aire libre lo es. Busca refugio en un edificio o en un coche cerrado.</p>
           <table id="r_danger"></table>
         </div>
         <div class="panel">
