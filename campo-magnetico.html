@@ -16,6 +16,13 @@
   tr.cur td { color: var(--accent); }
   tr.click { cursor: pointer; }
   h3 { margin: 0 0 10px; font-size: 1.1rem; }
+  body { background:
+      linear-gradient(180deg, rgba(17,19,21,.80) 0%, rgba(17,19,21,.90) 45%, rgba(17,19,21,.97) 100%),
+      url("img/fondo-torre.jpg") center top / cover no-repeat fixed, var(--bg); }
+  @media (max-width: 760px) { body { background:
+      linear-gradient(180deg, rgba(17,19,21,.78) 0%, rgba(17,19,21,.9) 60%, #111315 100%) center top / 100% 150vw no-repeat,
+      url("img/fondo-torre.jpg") center top / 100% 150vw no-repeat, var(--bg); } }
+  .panel, .stat, .wow { backdrop-filter: blur(2px); }
 </style>
 </head>
 <body>
@@ -107,6 +114,7 @@
       <li>Real Decreto 1066/2001, anexo II: nivel de referencia para el público a 50 Hz = 100 µT (5 kV/m de campo eléctrico), de la Recomendación 1999/519/CE.</li>
       <li>OMS, nota descriptiva n.º 322 y "Campos electromagnéticos y salud pública": valores de electrodomésticos y campo medio en hogares europeos de 0,025-0,07 µT.</li>
       <li>Modelo: tres conductores rectos e infinitos en horizontal, corrientes trifásicas equilibradas desfasadas 120°, ley de Biot-Savart sumando fasores. Sin cable de tierra ni corrientes de retorno por el terreno. Los tipos de línea usan corrientes, alturas y separaciones típicas, no las de una línea concreta.</li>
+      <li>Foto de fondo: Pexels (licencia libre).</li>
       <li>Las paredes de una casa no frenan el campo magnético de 50 Hz: el valor dentro es prácticamente el mismo que fuera.</li>
     </ul>
   </details>
