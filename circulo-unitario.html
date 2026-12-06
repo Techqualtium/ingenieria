@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Círculo unitario · Techqualtium</title>
+<meta name="description" content="Simulador del círculo unitario: ángulos notables en grados y radianes, seno y coseno con su valor exacto y su onda.">
+<meta name="theme-color" content="#111315">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap">
+<link rel="stylesheet" href="sim.css">
+<style>
+  main.wide { max-width: 1200px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+  .grid .side { position: sticky; top: 10px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } .grid .side { position: static; } }
+  .vals { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .vals .stat b { font-size: 1.5rem; }
+  .vals .sin b { color: #cf7b68; } .vals .cos b { color: #8fb0c4; }
+  .angles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .angles button { padding: 8px 4px; font-family: var(--mono); font-size: .85rem; }
+  .row { display: flex; gap: 10px; align-items: center; }
+  .row input { flex: 1; }
+  #play { background: var(--accent); color: #15120c; border: 0; border-radius: 4px; width: 46px; height: 42px; font-weight: 700; cursor: pointer; flex: none; }
+  .lesson-btn { display: grid; gap: 2px; text-decoration: none; border: 1px solid var(--accent); border-radius: 6px; padding: 14px 16px; margin: 12px 0; background: #16191c; }
+  .lesson-btn span { font-family: var(--mono); font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+  .lesson-btn b { font-family: var(--serif); font-size: 1.1rem; color: var(--text); font-weight: 600; }
+  .lesson-btn small { color: var(--muted); }
+  h3 { margin: 0 0 10px; font-size: 1.1rem; }
+  .explain p { margin: 0 0 10px; }
+</style>
+</head>
+<body>
+<main class="wide">
+  <div class="top"><a href="./">← Simuladores</a><a href="https://techqualtium.github.io/">Techqualtium</a></div>
+  <h1>El círculo unitario</h1>
+  <p class="lead">Un punto gira en un círculo de radio 1. Su posición horizontal es el coseno, su altura es el seno, y al desenrollarlo aparece la onda.</p>
+
+  <div class="grid">
+    <div>
+      <canvas id="circ" width="900" height="900" aria-label="Círculo unitario con los ángulos notables"></canvas>
+      <canvas id="wave" width="900" height="300" style="margin-top:12px" aria-label="Onda del seno y del coseno"></canvas>
+    </div>
+    <aside class="side">
+      <div class="panel" style="margin-top:0">
+        <div class="vals">
+          <div class="stat"><b id="deg"></b><span>Ángulo en grados</span></div>
+          <div class="stat"><b id="rad"></b><span>En radianes</span></div>
+          <div class="stat sin"><b id="sin"></b><span>sen θ (altura)</span></div>
+          <div class="stat cos"><b id="cos"></b><span>cos θ (horizontal)</span></div>
+          <div class="stat wide"><b id="tan"></b><span>tan θ = sen θ / cos θ</span></div>
+        </div>
+        <div class="ctrl">
+          <label>Ángulo <output id="dego"></output></label>
+          <div class="row"><button id="play" aria-label="Reproducir">▶</button><input id="t" type="range" min="0" max="360" step="1" value="45"></div>
+        </div>
+        <label style="font-weight:500;display:block;margin:6px 0">Ángulos notables</label>
+        <div class="presets angles" id="angles"></div>
+      </div>
+      <a class="lesson-btn" href="https://techqualtium.github.io/formulas/lecciones/circulo-unitario.pdf" target="_blank" rel="noopener">
+        <span>Ver PDF y explicaciones</span><b>De dónde salen el seno y el coseno</b><small>Lección en PDF · se abre o descarga</small>
+      </a>
+    </aside>
+  </div>
+
+  <div class="panel explain">
+    <h3>Explicación rápida</h3>
+    <p><b>El punto.</b> En un círculo de radio 1, el punto del ángulo θ está en (cos θ, sen θ). Como el radio mide 1, Pitágoras dice siempre que cos² θ + sen² θ = 1.</p>
+    <p><b>Los valores exactos.</b> 30° y 60° salen de partir un triángulo equilátero de lado 1: dan 1/2 y √3/2. 45° sale de partir un cuadrado por la diagonal: √2/2. El resto del círculo es un reflejo de esos puntos con el signo cambiado.</p>
+    <p><b>Los radianes.</b> Un radián es el ángulo que abarcas al recorrer por el borde un trozo igual al radio. La vuelta mide 2π radios, así que 360° = 2π rad y 180° = π rad.</p>
+    <p><b>La onda.</b> Si apuntas la altura del punto mientras gira, dibujas la onda del seno; la posición horizontal da la del coseno, adelantada 90°. Por eso el seno describe todo lo que gira u oscila, como la corriente alterna de 50 Hz.</p>
+  </div>
+
+  <footer>Gratis y sin registro · <a href="https://techqualtium.github.io/">techqualtium.github.io</a></footer>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const r2 = "√2/2", r3 = "√3/2", h = "1/2";
+// grados: [radianes, seno, coseno, tangente]
+const EXACT = {
+  0: ["0", "0", "1", "0"], 30: ["π/6", h, r3, "√3/3"], 45: ["π/4", r2, r2, "1"], 60: ["π/3", r3, h, "√3"],
+  90: ["π/2", "1", "0", "no existe"], 120: ["2π/3", r3, "−" + h, "−√3"], 135: ["3π/4", r2, "−" + r2, "−1"], 150: ["5π/6", h, "−" + r3, "−√3/3"],
+  180: ["π", "0", "−1", "0"], 210: ["7π/6", "−" + h, "−" + r3, "√3/3"], 225: ["5π/4", "−" + r2, "−" + r2, "1"], 240: ["4π/3", "−" + r3, "−" + h, "√3"],
+  270: ["3π/2", "−1", "0", "no existe"], 300: ["5π/3", "−" + r3, h, "−√3"], 315: ["7π/4", "−" + r2, r2, "−1"], 330: ["11π/6", "−" + h, r3, "−√3/3"], 360: ["2π", "0", "1", "0"]
+};
+const NOTABLE = Object.keys(EXACT).map(Number).filter(d => d < 360);
+const num = (x, d = 3) => (Math.abs(x) < 5e-4 ? 0 : x).toLocaleString("es-ES", { maximumFractionDigits: d, minimumFractionDigits: d });
+let deg = 45, playing = false;
+
+const ang = $("angles");
+NOTABLE.forEach(d => { const b = document.createElement("button"); b.textContent = d + "°"; b.dataset.d = d; b.onclick = () => { stop(); setDeg(d); }; ang.appendChild(b); });
+
+function setDeg(d) { deg = ((d % 360) + 360) % 360; $("t").value = Math.round(deg); render(); }
+function render() {
+  const dr = Math.round(deg), exact = Math.abs(deg - dr) < 1e-6 ? EXACT[dr] : null;
+  const a = deg * Math.PI / 180, s = Math.sin(a), c = Math.cos(a);
+  $("deg").textContent = num(deg, 0) + "°";
+  $("dego").textContent = num(deg, 0) + "°";
+  $("rad").textContent = exact ? exact[0] : num(a, 2);
+  $("sin").textContent = exact ? exact[1] : num(s);
+  $("cos").textContent = exact ? exact[2] : num(c);
+  $("tan").textContent = exact ? exact[3] : (Math.abs(c) < 1e-3 ? "no existe" : num(s / c));
+  document.querySelectorAll("#angles button").forEach(b => b.classList.toggle("on", exact && +b.dataset.d === dr));
+  drawCircle(a, s, c); drawWave(a);
+}
+
+const cv = $("circ"), ctx = cv.getContext("2d"), wv = $("wave"), wx = wv.getContext("2d");
+const MONO = "'IBM Plex Mono', monospace", SERIF = "'Source Serif 4', Georgia, serif";
+function drawCircle(a, s, c) {
+  const W = cv.width, CX = W / 2, CY = W / 2, R = 300;
+  ctx.fillStyle = "#0c0e10"; ctx.fillRect(0, 0, W, W);
+  ctx.strokeStyle = "#2a2e33"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(40, CY); ctx.lineTo(W - 40, CY); ctx.moveTo(CX, 40); ctx.lineTo(CX, W - 40); ctx.stroke();
+  ctx.strokeStyle = "#5a616a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(CX, CY, R, 0, 7); ctx.stroke();
+  // ángulos notables
+  NOTABLE.forEach(d => {
+    const t = d * Math.PI / 180, x = CX + R * Math.cos(t), y = CY - R * Math.sin(t);
+    ctx.fillStyle = "#6a717a"; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill();
+    ctx.fillStyle = "#c9a063"; ctx.font = "24px " + MONO; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(EXACT[d][0], CX + (R + 52) * Math.cos(t), CY - (R + 52) * Math.sin(t));
+    ctx.fillStyle = "#9b978e"; ctx.font = "19px " + MONO;
+    ctx.fillText(d + "°", CX + (R - 44) * Math.cos(t), CY - (R - 44) * Math.sin(t));
+  });
+  ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  const px = CX + R * c, py = CY - R * s;
+  // arco del ángulo
+  ctx.fillStyle = "rgba(201,160,99,.22)"; ctx.beginPath(); ctx.moveTo(CX, CY); ctx.arc(CX, CY, 70, 0, -a, true); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#c9a063"; ctx.font = "italic 28px " + SERIF; ctx.fillText("θ", CX + 80 * Math.cos(a / 2) - 6, CY - 80 * Math.sin(a / 2) + 10);
+  // radio, coseno, seno
+  ctx.strokeStyle = "#e7e3db"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(CX, CY); ctx.lineTo(px, py); ctx.stroke();
+  ctx.strokeStyle = "#8fb0c4"; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(CX, CY); ctx.lineTo(px, CY); ctx.stroke();
+  ctx.strokeStyle = "#cf7b68"; ctx.beginPath(); ctx.moveTo(px, CY); ctx.lineTo(px, py); ctx.stroke();
+  ctx.setLineDash([6, 8]); ctx.strokeStyle = "#6a717a"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(CX, py); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = "#e7e3db"; ctx.beginPath(); ctx.arc(px, py, 13, 0, 7); ctx.fill();
+  ctx.font = "26px " + MONO; ctx.fillStyle = "#8fb0c4"; ctx.fillText("cos", (CX + px) / 2 - 22, CY + (s >= 0 ? 34 : -16));
+  ctx.fillStyle = "#cf7b68"; ctx.fillText("sen", px + (c >= 0 ? 14 : -62), (CY + py) / 2 + 8);
+}
+function drawWave(a) {
+  const W = wv.width, H = wv.height, L = 60, Rr = W - 20, CY = H / 2, A = 110;
+  const X = t => L + t / (2 * Math.PI) * (Rr - L);
+  wx.fillStyle = "#0c0e10"; wx.fillRect(0, 0, W, H);
+  wx.strokeStyle = "#2a2e33"; wx.lineWidth = 2; wx.beginPath(); wx.moveTo(L, CY); wx.lineTo(Rr, CY); wx.moveTo(L, 10); wx.lineTo(L, H - 10); wx.stroke();
+  wx.fillStyle = "#9b978e"; wx.font = "20px " + MONO;
+  [["π/2", .5], ["π", 1], ["3π/2", 1.5], ["2π", 2]].forEach(([l, k]) => { const x = X(k * Math.PI); wx.fillText(l, x - 18, CY + 28); wx.beginPath(); wx.moveTo(x, CY - 6); wx.lineTo(x, CY + 6); wx.stroke(); });
+  wx.fillText("1", L - 26, CY - A + 7); wx.fillText("−1", L - 40, CY + A + 7);
+  [[Math.sin, "#cf7b68"], [Math.cos, "#8fb0c4"]].forEach(([fn, col]) => {
+    wx.strokeStyle = col; wx.lineWidth = 2; wx.globalAlpha = .3; wx.beginPath();
+    for (let i = 0; i <= 300; i++) { const t = 2 * Math.PI * i / 300; i ? wx.lineTo(X(t), CY - A * fn(t)) : wx.moveTo(X(t), CY - A * fn(t)); }
+    wx.stroke(); wx.globalAlpha = 1; wx.lineWidth = 5; wx.beginPath();
+    for (let i = 0; i <= 300 * a / (2 * Math.PI); i++) { const t = 2 * Math.PI * i / 300; i ? wx.lineTo(X(t), CY - A * fn(t)) : wx.moveTo(X(t), CY - A * fn(t)); }
+    wx.stroke();
+    wx.fillStyle = col; wx.beginPath(); wx.arc(X(a), CY - A * fn(a), 8, 0, 7); wx.fill();
+  });
+  wx.font = "20px " + MONO; wx.fillStyle = "#cf7b68"; wx.fillText("sen θ", W - 150, 30); wx.fillStyle = "#8fb0c4"; wx.fillText("cos θ", W - 80, 30);
+}
+
+// reproducción automática
+let last = 0;
+function loop(now) { if (!playing) return; const dt = (now - last) / 1000; last = now; setDeg(deg + 30 * dt); requestAnimationFrame(loop); }
+function stop() { playing = false; $("play").textContent = "▶"; }
+$("play").onclick = () => { playing = !playing; $("play").textContent = playing ? "❚❚" : "▶"; if (playing) { last = performance.now(); requestAnimationFrame(loop); } };
+$("t").addEventListener("input", e => { stop(); setDeg(+e.target.value); });
+// tocar el círculo para elegir ángulo
+cv.addEventListener("pointerdown", e => {
+  const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * cv.width - cv.width / 2, y = cv.height / 2 - (e.clientY - r.top) / r.height * cv.height;
+  stop(); let d = Math.atan2(y, x) * 180 / Math.PI; const near = NOTABLE.concat(360).find(n => Math.abs(((d + 360) % 360) - n) < 4);
+  setDeg(near !== undefined ? near : Math.round(d));
+});
+render();
+</script>
+</body>
+</html>
