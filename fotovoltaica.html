@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dimensiona tu instalación solar · Techqualtium</title>
+<meta name="description" content="Dimensiona placas solares para tu casa, nave o central: número de placas, cadenas, tensiones en el peor caso, inversor, protecciones, batería y producción por ciudad.">
+<meta name="theme-color" content="#111315">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap">
+<link rel="stylesheet" href="sim.css">
+<style>
+  main.wide { max-width: 1440px; }
+  .grid3 { display: grid; grid-template-columns: 290px minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
+  .grid3 > aside .panel:first-child, .grid3 > div .panel:first-child { margin-top: 0; }
+  @media (max-width: 1100px) { .grid3 { grid-template-columns: 1fr 1fr; } .grid3 .mid { grid-column: 1 / -1; order: -1; } }
+  @media (max-width: 700px) { .grid3 { grid-template-columns: 1fr; } }
+  h3 { margin: 0 0 8px; font-size: 1.05rem; }
+  .f { display: grid; gap: 4px; margin: 10px 0; }
+  .f > span { font-size: .88rem; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+  .f > span output { color: var(--accent); font-family: var(--mono); }
+  select, input[type=number] { width: 100%; background: #0f1113; color: var(--text); border: 1px solid var(--line); border-radius: 4px;
+    padding: 9px 10px; font: inherit; font-size: .95rem; }
+  input[type=number] { font-family: var(--mono); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .types { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .types button { padding: 9px 2px; }
+  .sec { font-family: var(--mono); font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin: 16px 0 2px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .sec:first-of-type { border-top: 0; padding-top: 0; margin-top: 4px; }
+  .res { display: grid; gap: 8px; }
+  .res .stat b { font-size: 1.25rem; }
+  .res .stat small { display: block; color: var(--muted); font-size: .8rem; }
+  .chk { display: flex; align-items: center; gap: 8px; font-size: .95rem; margin: 10px 0; cursor: pointer; }
+  .chk input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .warn { border-left: 2px solid var(--bad); background: #1c1716; padding: 8px 12px; margin: 8px 0; font-size: .92rem; }
+  .good { border-left: 2px solid var(--ok); background: #151a16; padding: 8px 12px; margin: 8px 0; font-size: .92rem; }
+  .lesson-btn { display: grid; gap: 2px; text-decoration: none; border: 1px solid var(--accent); border-radius: 6px; padding: 14px 16px; margin: 12px 0; background: #16191c; }
+  .lesson-btn span { font-family: var(--mono); font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+  .lesson-btn b { font-family: var(--serif); font-size: 1.1rem; color: var(--text); font-weight: 600; }
+  .lesson-btn small { color: var(--muted); }
+  ol.steps { padding-left: 0; list-style: none; counter-reset: s; margin: 0; }
+  ol.steps li { counter-increment: s; position: relative; padding: 12px 0 12px 46px; border-top: 1px solid var(--line); }
+  ol.steps li::before { content: counter(s, decimal-leading-zero); position: absolute; left: 0; top: 12px; font-family: var(--mono); color: var(--accent); }
+  ol.steps b { font-family: var(--serif); font-size: 1.05rem; font-weight: 600; }
+  ol.steps p { margin: 4px 0; color: #cfcac0; }
+  .eq { font-family: var(--mono); font-size: .88rem; background: #131619; border: 1px solid var(--line); padding: 6px 10px; margin: 6px 0; overflow-x: auto; white-space: nowrap; }
+  .eq em { color: var(--accent); font-style: normal; }
+  details.pan { margin-top: 8px; }
+  details.pan summary { font-size: .9rem; }
+  .explain p { margin: 0 0 10px; }
+  .vals2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .vals2 .stat b { font-size: 1.15rem; }
+  .vals2 .stat.bad b { color: var(--bad); }
+</style>
+</head>
+<body>
+<main class="wide">
+  <div class="top"><a href="./">← Simuladores</a><a href="https://techqualtium.github.io/">Techqualtium</a></div>
+  <h1>Dimensiona tu instalación solar</h1>
+  <p class="lead">Tu casa, una nave, una central o lo que quieras. Elige un tipo y una ciudad y ya tienes una instalación completa: placas, cadenas, tensiones, inversor, protecciones y producción. Puedes cambiar cualquier valor.</p>
+
+  <div class="grid3">
+    <!-- ENTRADAS -->
+    <aside>
+      <div class="panel">
+        <div class="sec">1 · Qué quieres dimensionar</div>
+        <div class="presets types" id="types">
+          <button data-t="casa">Casa</button><button data-t="nave">Nave</button><button data-t="central">Central</button><button data-t="custom">Otro</button>
+        </div>
+        <label class="f"><span>Ciudad (producción PVGIS)</span><select id="city"></select></label>
+        <label class="f"><span>Dimensionar según</span>
+          <select id="modo"><option value="consumo">Lo que consumo al año</option><option value="kwp">Una potencia pico concreta</option></select></label>
+        <div id="boxConsumo">
+          <label class="f"><span>Consumo anual (kWh)</span><input type="number" id="cons" min="100" step="100"></label>
+          <label class="f"><span>Parte del consumo a cubrir <output id="covO"></output></span><input type="range" id="cov" min="20" max="120" step="5"></label>
+        </div>
+        <label class="f" id="boxKwp"><span>Potencia pico deseada (kWp)</span><input type="number" id="kwpT" min="1" step="1"></label>
+
+        <div class="sec">2 · La placa</div>
+        <label class="f"><span>Modelo típico del mercado</span><select id="panel"></select></label>
+        <details class="pan" id="panDet"><summary>Ver o cambiar los datos de la placa</summary>
+          <div class="two">
+            <label class="f"><span>Potencia (W)</span><input type="number" id="pW" step="5"></label>
+            <label class="f"><span>Coef. tensión (%/°C)</span><input type="number" id="pB" step="0.01"></label>
+            <label class="f"><span>Voc (V)</span><input type="number" id="pVoc" step="0.1"></label>
+            <label class="f"><span>Vmp (V)</span><input type="number" id="pVmp" step="0.1"></label>
+            <label class="f"><span>Isc (A)</span><input type="number" id="pIsc" step="0.1"></label>
+            <label class="f"><span>Imp (A)</span><input type="number" id="pImp" step="0.1"></label>
+            <label class="f"><span>Largo (m)</span><input type="number" id="pL" step="0.01"></label>
+            <label class="f"><span>Ancho (m)</span><input type="number" id="pA" step="0.01"></label>
+          </div>
+        </details>
+
+        <div class="sec">3 · Cómo se colocan</div>
+        <label class="f"><span>Inclinación <output id="tiltO"></output></span><input type="range" id="tilt" min="0" max="60" step="1"></label>
+        <label class="f"><span>Orientación <output id="azO"></output></span><input type="range" id="az" min="-90" max="90" step="5"></label>
+        <label class="f"><span>Temperatura mínima del lugar <output id="tminO"></output></span><input type="range" id="tmin" min="-25" max="10" step="1"></label>
+
+        <div class="sec">4 · Inversor y red</div>
+        <label class="f"><span>Suministro</span>
+          <select id="sum"><option value="mono">Monofásico 230 V</option><option value="tri">Trifásico 400 V</option><option value="mt">Central: inversores 800 V + transformador a media tensión</option></select></label>
+        <label class="f"><span>Tensión máxima CC del inversor</span>
+          <select id="vmax"><option>600</option><option>1000</option><option>1100</option><option>1500</option></select></label>
+        <div class="two">
+          <label class="f"><span>MPPT mín. (V)</span><input type="number" id="mpLo" step="10"></label>
+          <label class="f"><span>MPPT máx. (V)</span><input type="number" id="mpHi" step="10"></label>
+        </div>
+        <label class="f"><span>Corriente máx. por entrada (A)</span><input type="number" id="iIn" step="1"></label>
+        <label class="f"><span>Ratio placas / inversor <output id="ratioO"></output></span><input type="range" id="ratio" min="1" max="1.4" step="0.01"></label>
+        <label class="f"><span>Factor de potencia cos φ <output id="cosO"></output></span><input type="range" id="cos" min="0.8" max="1" step="0.01"></label>
+        <label class="f"><span>Distancia placas → inversor (m)</span><input type="number" id="dist" min="1" step="1"></label>
+
+        <div class="sec">5 · Batería (opcional)</div>
+        <label class="chk"><input type="checkbox" id="bat"> Quiero batería</label>
+        <div id="boxBat">
+          <label class="f"><span>Consumo que haces de día <output id="diaO"></output></span><input type="range" id="dia" min="10" max="90" step="5"></label>
+          <label class="f"><span>Días de reserva <output id="diasO"></output></span><input type="range" id="dias" min="0.5" max="3" step="0.5"></label>
+        </div>
+      </div>
+    </aside>
+
+    <!-- DIBUJO -->
+    <div class="mid">
+      <div class="panel">
+        <canvas id="cv" width="1000" height="470" aria-label="Esquema de la instalación con tensiones y corrientes"></canvas>
+        <div class="vals2" id="vals"></div>
+        <div id="msgs"></div>
+      </div>
+      <div class="panel">
+        <h3>Producción mes a mes</h3>
+        <canvas id="cvM" width="1000" height="320" aria-label="Producción mensual frente al consumo"></canvas>
+      </div>
+    </div>
+
+    <!-- RESULTADOS -->
+    <aside>
+      <div class="panel">
+        <h3>Resultado</h3>
+        <div class="res" id="res"></div>
+      </div>
+      <a class="lesson-btn" href="https://techqualtium.github.io/formulas/lecciones/fotovoltaica.pdf" target="_blank" rel="noopener">
+        <span>Ver PDF y explicaciones</span><b>Introducción a la fotovoltaica</b><small>Células, tensión, inversor, baterías, protecciones y cálculo paso a paso</small>
+      </a>
+    </aside>
+  </div>
+
+  <div class="panel">
+    <h3>El cálculo, paso a paso</h3>
+    <p style="color:var(--muted);margin:0 0 8px">Con tus números. Todo lo peligroso se calcula en el peor caso: tensión con el frío, corriente con más sol del normal y cos φ por debajo de 1.</p>
+    <ol class="steps" id="steps"></ol>
+  </div>
+
+  <div class="panel explain">
+    <h3>Explicación rápida</h3>
+    <p><b>Placas en fila (cadena).</b> Se suman los voltios. Con frío la tensión sube, así que la cadena se calcula a la temperatura mínima para no pasarse nunca del máximo del inversor. Con calor baja, y tiene que seguir dentro de su ventana MPPT.</p>
+    <p><b>Placas en paralelo.</b> Se suman los amperios. Por eso cables y fusibles se calculan con 1,25 veces la corriente de cortocircuito, y con tres o más cadenas en paralelo cada una lleva su fusible.</p>
+    <p><b>Inversor.</b> Algo más pequeño que las placas (ratio 1,1 a 1,25), porque casi nunca dan su pico. En alterna, la corriente se calcula con el cos φ más bajo que pueda pedir la red.</p>
+    <details><summary>Fuentes y límites</summary>
+      <ul>
+        <li>Producción por kWp e inclinación óptima: PVGIS 5.3 (Comisión Europea, JRC) para las capitales, con 14 % de pérdidas del sistema.</li>
+        <li>Pérdidas por inclinación y orientación: fórmula del Pliego de Condiciones Técnicas del IDAE.</li>
+        <li>Caída de tensión 1,5 % y protecciones: REBT, ITC-BT-40. Autoconsumo: RD 244/2019.</li>
+        <li>Placas: valores típicos de fichas técnicas de 2024-2026; usa siempre los de tu modelo. Reparto mensual aproximado para España.</li>
+        <li>Es una herramienta para aprender. Una instalación real la diseña y legaliza un instalador autorizado.</li>
+      </ul>
+    </details>
+  </div>
+
+  <footer>Gratis y sin registro · <a href="https://techqualtium.github.io/">techqualtium.github.io</a></footer>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const CITIES = [["A Coruña",1286,36],["Albacete",1657,36],["Alicante",1629,35],["Almería",1723,35],["Ávila",1541,35],["Badajoz",1609,34],["Barcelona",1572,38],["Bilbao",1170,36],["Burgos",1447,35],["Cáceres",1615,35],["Cádiz",1707,33],["Castellón",1637,37],["Ciudad Real",1638,35],["Córdoba",1651,35],["Cuenca",1609,36],["Girona",1466,38],["Granada",1675,34],["Guadalajara",1603,37],["Huelva",1699,34],["Huesca",1636,39],["Jaén",1662,34],["Las Palmas de Gran Canaria",1615,27],["León",1560,37],["Lleida",1588,37],["Logroño",1422,36],["Lugo",1314,35],["Madrid",1621,37],["Málaga",1699,34],["Murcia",1630,35],["Ourense",1354,35],["Oviedo",1207,38],["Palencia",1554,36],["Palma",1598,36],["Pamplona",1406,36],["Pontevedra",1352,35],["Salamanca",1588,36],["San Sebastián",1179,37],["Santa Cruz de Tenerife",1768,25],["Santander",1207,37],["Segovia",1480,35],["Sevilla",1672,35],["Soria",1540,37],["Tarragona",1580,38],["Teruel",1603,37],["Toledo",1588,34],["Valencia",1632,37],["Valladolid",1557,36],["Vitoria",1277,36],["Zamora",1579,36],["Zaragoza",1619,38]];
+// Placas: valores típicos de ficha técnica (STC)
+const PANELS = [
+  { n: "410 W · monocristalina 108 medias células", W: 410, Voc: 37.3, Vmp: 31.2, Isc: 13.9, Imp: 13.15, B: -0.26, L: 1.72, A: 1.13 },
+  { n: "450 W · monocristalina 120 medias células", W: 450, Voc: 41.5, Vmp: 34.6, Isc: 13.8, Imp: 13.0, B: -0.25, L: 1.90, A: 1.13 },
+  { n: "500 W · monocristalina 132 medias células", W: 500, Voc: 45.6, Vmp: 38.0, Isc: 13.9, Imp: 13.16, B: -0.27, L: 2.09, A: 1.13 },
+  { n: "580 W · bifacial TOPCon 144 medias células", W: 580, Voc: 52.0, Vmp: 43.4, Isc: 14.1, Imp: 13.37, B: -0.25, L: 2.28, A: 1.13 },
+  { n: "650 W · bifacial 132 células grandes (210 mm)", W: 650, Voc: 45.3, Vmp: 37.7, Isc: 18.4, Imp: 17.25, B: -0.25, L: 2.38, A: 1.30 },
+  { n: "Personalizada (tus datos)", custom: true }
+];
+const PRESETS = {
+  casa:    { modo: "consumo", cons: 3500, cov: 100, kwpT: 4, panel: 1, tilt: 30, az: 0, tmin: -5, sum: "mono", vmax: 600, mpLo: 80, mpHi: 550, iIn: 18, ratio: 1.15, cos: 1, dist: 15, bat: false, dia: 40, dias: 1 },
+  nave:    { modo: "consumo", cons: 60000, cov: 100, kwpT: 40, panel: 2, tilt: 15, az: 0, tmin: -10, sum: "tri", vmax: 1000, mpLo: 200, mpHi: 850, iIn: 32, ratio: 1.1, cos: 0.95, dist: 40, bat: false, dia: 75, dias: 0.5 },
+  central: { modo: "kwp", cons: 8000000, cov: 100, kwpT: 5000, panel: 3, tilt: 30, az: 0, tmin: -10, sum: "mt", vmax: 1500, mpLo: 500, mpHi: 1300, iIn: 40, ratio: 1.25, cos: 0.95, dist: 80, bat: false, dia: 70, dias: 0.5 }
+};
+const MONTHS = ["E","F","M","A","M","J","J","A","S","O","N","D"];
+const MSHARE = [.055,.065,.085,.093,.104,.108,.114,.106,.088,.072,.057,.053];
+const INV = { mono: [1.5,2,2.5,3,3.6,4,4.6,5,6], tri: [3,4,5,6,8,10,12,15,17,20,25,30,36,40,50,60,75,100,110,125], mt: [100,150,200,250,320,350] };
+const BREAKERS = [10,16,20,25,32,40,50,63,80,100,125,160,200,250,315,400,500,630,800,1000,1250,1600];
+const FUSES = [10,12,15,16,20,25,30,32,40];
+const SECT = [4,6,10,16,25,35,50,70,95,120];
+const TRAFO = [630,800,1000,1250,1600,2000,2500,3150];
+let type = "casa";
+
+const fmt = (x, d = 0) => Number(x).toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d });
+const up = (list, x) => list.find(v => v >= x - 1e-9) ?? null;
+
+$("city").innerHTML = CITIES.map((c, i) => `<option value="${i}">${c[0]}</option>`).join("");
+$("city").value = CITIES.findIndex(c => c[0] === "Madrid");
+$("panel").innerHTML = PANELS.map((p, i) => `<option value="${i}">${p.n}</option>`).join("");
+
+function setPanel(i) {
+  const p = PANELS[i]; if (p.custom) return;
+  $("pW").value = p.W; $("pB").value = p.B; $("pVoc").value = p.Voc; $("pVmp").value = p.Vmp;
+  $("pIsc").value = p.Isc; $("pImp").value = p.Imp; $("pL").value = p.L; $("pA").value = p.A;
+}
+function applyPreset(t) {
+  type = t;
+  document.querySelectorAll("#types button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+  const P = PRESETS[t]; if (!P) { calc(); return; }
+  for (const k of ["modo","cons","cov","kwpT","tilt","az","tmin","sum","vmax","mpLo","mpHi","iIn","ratio","cos","dist","dia","dias"]) $(k).value = P[k];
+  $("panel").value = P.panel; setPanel(P.panel); $("bat").checked = P.bat;
+  calc();
+}
+document.querySelectorAll("#types button").forEach(b => b.onclick = () => applyPreset(b.dataset.t));
+$("panel").onchange = () => { setPanel(+$("panel").value); if (PANELS[+$("panel").value].custom) $("panDet").open = true; calc(); };
+["pW","pB","pVoc","pVmp","pIsc","pImp","pL","pA"].forEach(id => $(id).addEventListener("input", () => { $("panel").value = PANELS.length - 1; calc(); }));
+document.querySelectorAll("aside input, aside select").forEach(el => {
+  if (el.closest("#types") || el.id === "panel" || el.id.startsWith("p") && el.closest("#panDet")) return;
+  el.addEventListener("input", () => {
+    if (["vmax","sum","mpLo","mpHi","iIn","modo","cons","kwpT"].includes(el.id) && type !== "custom") { type = "custom"; document.querySelectorAll("#types button").forEach(b => b.classList.toggle("on", b.dataset.t === "custom")); }
+    calc();
+  });
+});
+
+let ratioG = 1.15;
+function pickInverter(sum, pac) {
+  const list = INV[sum], max = list[list.length - 1];
+  const n = Math.max(1, Math.ceil(pac / max - 1e-9)), t = pac / n, kwp = pac * ratioG;
+  let best = up(list, t) ?? max;
+  for (const v of list) if (Math.abs(v - t) < Math.abs(best - t) && kwp / n / v <= 1.3) best = v;
+  return { n, size: best };
+}
+
+let R = null;
+function calc() {
+  const v = id => parseFloat($(id).value);
+  const city = CITIES[+$("city").value];
+  const S = {
+    modo: $("modo").value, cons: v("cons"), cov: v("cov") / 100, kwpT: v("kwpT"),
+    W: v("pW"), B: Math.abs(v("pB")) / 100, Voc: v("pVoc"), Vmp: v("pVmp"), Isc: v("pIsc"), Imp: v("pImp"), pl: v("pL"), pa: v("pA"),
+    tilt: v("tilt"), az: v("az"), tmin: v("tmin"), sum: $("sum").value, vmax: v("vmax"), mpLo: v("mpLo"), mpHi: v("mpHi"), iIn: v("iIn"),
+    ratio: v("ratio"), cos: v("cos"), dist: v("dist"), bat: $("bat").checked, dia: v("dia") / 100, dias: v("dias")
+  };
+  $("boxConsumo").style.display = S.modo === "consumo" ? "" : "none";
+  $("boxKwp").style.display = S.modo === "kwp" ? "" : "none";
+  $("boxBat").style.display = S.bat ? "" : "none";
+  $("covO").textContent = Math.round(S.cov * 100) + " %";
+  $("tiltO").textContent = S.tilt + "°  (óptima " + city[2] + "°)";
+  $("azO").textContent = S.az === 0 ? "sur" : (Math.abs(S.az) + "° hacia el " + (S.az < 0 ? "este" : "oeste"));
+  $("tminO").textContent = S.tmin + " °C";
+  $("ratioO").textContent = fmt(S.ratio, 2); $("cosO").textContent = fmt(S.cos, 2);
+  $("diaO").textContent = Math.round(S.dia * 100) + " %"; $("diasO").textContent = fmt(S.dias, 1);
+
+  const warns = [];
+  // 1-2 energía y producción por kWp
+  const E = S.cons * S.cov;
+  const lossT = 1.2e-4 * (S.tilt - city[2]) ** 2, lossA = S.tilt > 15 ? 3.5e-5 * S.az ** 2 : 0;
+  const loss = Math.min(0.6, lossT + lossA);
+  const Y = city[1] * (1 - loss);
+  // 3 placas
+  const kwpNeed = S.modo === "consumo" ? E / Y : S.kwpT;
+  let N0 = Math.max(1, Math.ceil(kwpNeed * 1000 / S.W - 1e-9));
+  // 4 tensiones peor caso
+  const kCold = 1 + S.B * (25 - S.tmin), kHot = 1 - S.B * (70 - 25);
+  const VocC = S.Voc * kCold, VmpC = S.Vmp * kCold, VmpH = S.Vmp * kHot;
+  const NmaxV = Math.floor(S.vmax / VocC + 1e-9), NmaxM = Math.floor(S.mpHi / VmpC + 1e-9);
+  const Nmax = Math.min(NmaxV, NmaxM), Nmin = Math.max(1, Math.ceil(S.mpLo / VmpH - 1e-9));
+  // 6 inversor
+  const pacT = N0 * S.W / 1000 / S.ratio; ratioG = S.ratio;
+  let inv = pickInverter(S.sum, pacT);
+  if (!inv.size) inv = { n: 1, size: INV[S.sum][0] };
+  // 5 cadenas por inversor
+  const per = Math.ceil(N0 / inv.n - 1e-9);
+  let s = 1, L = per, ok = true;
+  if (Nmax < Nmin) { ok = false; warns.push("Con esta placa y esta temperatura no hay ninguna longitud de cadena que quepa en la ventana del inversor. Cambia de inversor (más tensión) o de placa."); L = Math.max(1, Nmax); s = Math.ceil(per / L); }
+  else if (per < Nmin) { L = Nmin; s = 1; warns.push(`Necesitas solo ${per} placas por inversor, pero la cadena mínima son ${Nmin} para que el inversor arranque con calor. Pon ${Nmin} placas o usa microinversores.`); }
+  else { s = Math.ceil(per / Nmax - 1e-9); L = Math.ceil(per / s - 1e-9); if (L < Nmin) L = Nmin; }
+  const N = s * L * inv.n;
+  const kwp = N * S.W / 1000, pac = inv.n * inv.size, ratioR = kwp / pac;
+  if (ratioR > 1.35) warns.push(`El ratio real placas/inversor sale ${fmt(ratioR, 2)}: demasiado alto, el inversor recortaría mucho. Sube un tamaño de inversor.`);
+  if (ratioR < 0.95) warns.push(`El ratio real sale ${fmt(ratioR, 2)}: el inversor está sobredimensionado. Puedes bajar un tamaño.`);
+  if (S.sum === "mono" && pac > 5) warns.push("Más de 5 kW en monofásico: muchas distribuidoras piden trifásica a partir de aquí. Revisa tu suministro.");
+  // tensiones de la cadena
+  const Vstr = { vocC: L * VocC, vmpC: L * VmpC, vmp: L * S.Vmp, vmpH: L * VmpH };
+  const vOK = Vstr.vocC <= S.vmax, mpOK = Vstr.vmpH >= S.mpLo && Vstr.vmpC <= S.mpHi;
+  // 7 corrientes CC
+  const Idc = 1.25 * S.Isc;
+  const iOK = Idc <= S.iIn;
+  if (!iOK) warns.push(`Cada cadena puede dar ${fmt(Idc, 1)} A (1,25 × Isc) y la entrada del inversor admite ${fmt(S.iIn)} A. Busca un inversor con más corriente por entrada.`);
+  const fuseNeed = s >= 3, fuse = up(FUSES, 1.5 * S.Isc);
+  const dV = 0.015 * Vstr.vmp, Scalc = 2 * S.dist * Idc / (44 * dV), Sdc = up(SECT, Math.max(4, Scalc)) ?? 120;
+  // AC
+  const Vac = S.sum === "mono" ? 230 : (S.sum === "tri" ? 400 : 800);
+  const Iac = S.sum === "mono" ? inv.size * 1000 / (Vac * S.cos) : inv.size * 1000 / (Math.sqrt(3) * Vac * S.cos);
+  const brk = up(BREAKERS, 1.25 * Iac) ?? 1600;
+  let trafo = null;
+  if (S.sum === "mt") { const kva = pac / S.cos; const nt = Math.ceil(kva / 3150 - 1e-9); trafo = { kva, n: nt, size: up(TRAFO, kva / nt) }; }
+  // 8 batería
+  let bat = null;
+  if (S.bat) {
+    const consDay = (S.modo === "consumo" ? S.cons : kwp * Y) / 365;
+    const night = consDay * (1 - S.dia), useful = night * S.dias, nom = useful / 0.9;
+    const step = nom > 50 ? 50 : 5;
+    bat = { consDay, night, useful, nom, rec: Math.ceil(nom / step - 1e-9) * step };
+  }
+  // 9 producción
+  const prod = kwp * Y;
+  const consRef = S.modo === "consumo" ? S.cons : null;
+  const areaP = N * S.pl * S.pa;
+  const areaT = S.tilt <= 5 ? areaP : (type === "central" || S.sum === "mt" ? areaP * 3.5 : (S.tilt > 20 && type === "nave" ? areaP * 2.2 : areaP));
+
+  R = { S, city, E, loss, lossT, lossA, Y, kwpNeed, N0, kCold, kHot, VocC, VmpC, VmpH, NmaxV, NmaxM, Nmax, Nmin, pacT, inv, per, s, L, N, kwp, pac, ratioR,
+        Vstr, vOK, mpOK, Idc, iOK, fuseNeed, fuse, dV, Scalc, Sdc, Vac, Iac, brk, trafo, bat, prod, consRef, areaP, areaT, warns, ok };
+  render(); draw(); drawMonthly();
+}
+
+function stat(b, span, small, cls = "") { return `<div class="stat ${cls}"><b>${b}</b><span>${span}</span>${small ? `<small>${small}</small>` : ""}</div>`; }
+function kw(x) { return x >= 1000 ? fmt(x / 1000, 2) + " MW" : fmt(x, x < 10 ? 1 : 0) + " kW"; }
+function kwhy(x) { return x >= 1e6 ? fmt(x / 1e6, 2) + " GWh" : x >= 1e4 ? fmt(x / 1000, 0) + " MWh" : fmt(x, 0) + " kWh"; }
+
+function render() {
+  const r = R, S = r.S;
+  const invTxt = (r.inv.n > 1 ? r.inv.n + " × " : "") + fmt(r.inv.size, r.inv.size % 1 ? 1 : 0) + " kW " + (S.sum === "mono" ? "monofásico" : "trifásico");
+  let h = "";
+  h += stat(fmt(r.N) + " placas", `de ${fmt(S.W)} W · ${r.kwp >= 1000 ? fmt(r.kwp / 1000, 2) + " MWp" : fmt(r.kwp, 2) + " kWp"}`);
+  h += stat(`${r.s} × ${r.L}`, `cadenas × placas por cadena${r.inv.n > 1 ? " (en cada inversor)" : ""}`, `admite de ${r.Nmin} a ${r.Nmax} placas por cadena`);
+  h += stat(fmt(r.Vstr.vocC) + " V", "tensión máxima, con frío", `límite del inversor ${fmt(S.vmax)} V`, r.vOK ? "ok" : "bad");
+  h += stat(`${fmt(r.Vstr.vmpH)} – ${fmt(r.Vstr.vmpC)} V`, "tensión de trabajo (calor / frío)", `ventana MPPT ${fmt(S.mpLo)}–${fmt(S.mpHi)} V`, r.mpOK ? "ok" : "bad");
+  h += stat(invTxt, "inversor", `ratio real ${fmt(r.ratioR, 2)}`);
+  h += stat(fmt(r.Iac, 1) + " A", "corriente alterna" + (r.inv.n > 1 ? " por inversor" : ""), `magnetotérmico ${fmt(r.brk)} A${S.sum !== "mt" ? " + diferencial" : ""}`);
+  if (r.trafo) h += stat((r.trafo.n > 1 ? r.trafo.n + " × " : "") + fmt(r.trafo.size) + " kVA", "transformadores a media tensión");
+  h += stat(kwhy(r.prod) + "/año", "producción estimada", r.consRef ? `≈ ${fmt(100 * r.prod / r.consRef)} % de tu consumo` : `${fmt(r.Y)} kWh por kWp en ${r.city[0]}`);
+  if (r.bat) h += stat(fmt(r.bat.rec) + " kWh", "batería de litio (LFP)", `útil ${fmt(r.bat.useful, 1)} kWh · inversor híbrido`);
+  h += stat(r.areaT >= 10000 ? fmt(r.areaT / 10000, 1) + " ha" : fmt(r.areaT) + " m²", r.areaT > r.areaP * 1.05 ? "terreno o cubierta (con separación entre filas)" : "superficie de placas");
+  $("res").innerHTML = h;
+  $("msgs").innerHTML = r.warns.length ? r.warns.map(w => `<div class="warn">${w}</div>`).join("") :
+    `<div class="good">Todo cuadra: la cadena no supera ${fmt(S.vmax)} V ni con ${S.tmin} °C, sigue dentro del MPPT con la placa a 70 °C y la corriente cabe en el inversor.</div>`;
+  steps();
+}
+
+function steps() {
+  const r = R, S = r.S, c = r.city;
+  const L = [];
+  const li = (t, p, eq) => L.push(`<li><b>${t}</b>${p ? `<p>${p}</p>` : ""}${(eq || []).map(e => `<div class="eq">${e}</div>`).join("")}</li>`);
+  if (S.modo === "consumo")
+    li("Cuánta energía necesitas", `Consumes ${fmt(S.cons)} kWh al año y quieres cubrir el ${fmt(S.cov * 100)} %.`, [`E = ${fmt(S.cons)} × ${fmt(S.cov, 2)} = <em>${fmt(r.E)} kWh/año</em>`]);
+  else li("Qué potencia quieres", `En una central no se parte del consumo, sino de la potencia que te deja conectar la red: ${fmt(S.kwpT)} kWp.`);
+  li("Cuánto da 1 kWp en tu sitio", `PVGIS da ${fmt(c[1])} kWh por kWp al año en ${c[0]}, con la inclinación óptima de ${c[2]}° mirando al sur. Tus placas están a ${S.tilt}° y ${S.az === 0 ? "al sur" : Math.abs(S.az) + "° del sur"}; la fórmula del IDAE da lo que se pierde.`,
+     [`Pérdidas = 1,2·10⁻⁴ · (${S.tilt} − ${c[2]})² ${S.tilt > 15 ? `+ 3,5·10⁻⁵ · ${S.az}²` : "(con β ≤ 15° solo cuenta la inclinación)"} = <em>${fmt(r.loss * 100, 1)} %</em>`,
+      `1 kWp produce ${fmt(c[1])} × (1 − ${fmt(r.loss, 3)}) = <em>${fmt(r.Y)} kWh/año</em>`]);
+  li("Cuántas placas", `Potencia pico necesaria y número de placas de ${S.W} W, redondeando hacia arriba.`,
+     [S.modo === "consumo" ? `kWp = ${fmt(r.E)} / ${fmt(r.Y)} = <em>${fmt(r.kwpNeed, 2)} kWp</em>` : `kWp = <em>${fmt(r.kwpNeed, 0)} kWp</em>`,
+      `placas = ${fmt(r.kwpNeed, 2)} × 1.000 / ${S.W} = ${fmt(r.kwpNeed * 1000 / S.W, 1)} → <em>${fmt(r.N0)} placas</em>`]);
+  li("Tensiones en el peor caso", `Con frío (${S.tmin} °C) la tensión de cada placa sube; con la célula a 70 °C en verano, baja. El coeficiente de tu placa es ${fmt(S.B * 100, 2)} % por grado.`,
+     [`Voc frío = ${fmt(S.Voc, 1)} × (1 + ${fmt(S.B, 4)} × (25 − (${S.tmin}))) = ${fmt(S.Voc, 1)} × ${fmt(r.kCold, 3)} = <em>${fmt(r.VocC, 1)} V</em>`,
+      `Vmp frío = ${fmt(S.Vmp, 1)} × ${fmt(r.kCold, 3)} = ${fmt(r.VmpC, 1)} V   ·   Vmp calor = ${fmt(S.Vmp, 1)} × (1 − ${fmt(S.B, 4)} × 45) = <em>${fmt(r.VmpH, 1)} V</em>`]);
+  li("Cuántas placas por cadena", `Máximo: que la Voc con frío no pase de ${fmt(S.vmax)} V y la Vmp con frío no pase del MPPT. Mínimo: que con calor la cadena no baje del MPPT.`,
+     [`N máx = mín(${fmt(S.vmax)} / ${fmt(r.VocC, 1)} ; ${fmt(S.mpHi)} / ${fmt(r.VmpC, 1)}) = mín(${fmt(S.vmax / r.VocC, 1)} ; ${fmt(S.mpHi / r.VmpC, 1)}) → <em>${r.Nmax}</em>`,
+      `N mín = ${fmt(S.mpLo)} / ${fmt(r.VmpH, 1)} = ${fmt(S.mpLo / r.VmpH, 1)} → <em>${r.Nmin}</em>`,
+      `${r.inv.n > 1 ? `Por inversor: ${fmt(r.per)} placas → ` : ""}<em>${r.s} cadena${r.s > 1 ? "s" : ""} de ${r.L}</em> = ${fmt(r.N)} placas en total (${fmt(r.kwp, 2)} kWp)`]);
+  li("El inversor", `Potencia de las placas dividida por el ratio, y se coge el tamaño comercial más cercano${r.inv.n > 1 ? `. Como pasa del mayor de la lista, se reparte entre ${r.inv.n} inversores` : ""}.`,
+     [`P inversor = ${fmt(r.N0 * S.W / 1000, 2)} / ${fmt(S.ratio, 2)} = ${fmt(r.pacT, 2)} kW → <em>${r.inv.n > 1 ? r.inv.n + " × " : ""}${fmt(r.inv.size, 1)} kW</em>   (ratio real ${fmt(r.ratioR, 2)})`,
+      `Comprobación: cadena con frío ${fmt(r.Vstr.vocC)} V ${r.vOK ? "≤" : ">"} ${fmt(S.vmax)} V ${r.vOK ? "✓" : "✗"}   ·   trabajo ${fmt(r.Vstr.vmpH)}–${fmt(r.Vstr.vmpC)} V dentro de ${fmt(S.mpLo)}–${fmt(S.mpHi)} V ${r.mpOK ? "✓" : "✗"}`]);
+  li("Corriente continua y protecciones", `Cables y fusibles se calculan con 1,25 veces la corriente de cortocircuito, por si un día da más sol del normal. ${r.fuseNeed ? `Con ${r.s} cadenas en paralelo cada una lleva fusible gPV.` : "Con menos de 3 cadenas en paralelo no hacen falta fusibles; sí seccionador y protección contra sobretensiones."}`,
+     [`I diseño = 1,25 × ${fmt(S.Isc, 1)} = <em>${fmt(r.Idc, 1)} A</em> por cadena ${r.iOK ? "≤" : ">"} ${fmt(S.iIn)} A de la entrada ${r.iOK ? "✓" : "✗"}`,
+      ...(r.fuseNeed ? [`Fusible gPV ≥ 1,5 × ${fmt(S.Isc, 1)} = ${fmt(1.5 * S.Isc, 1)} A → <em>${r.fuse} A</em>`] : []),
+      `Cable: S = 2 · L · I / (γ · ΔV) = 2 × ${fmt(S.dist)} × ${fmt(r.Idc, 1)} / (44 × ${fmt(r.dV, 1)}) = ${fmt(r.Scalc, 2)} mm² → <em>${r.Sdc} mm²</em>  (ΔV = 1,5 % de ${fmt(r.Vstr.vmp)} V)`]);
+  const acEq = S.sum === "mono" ? `I = ${fmt(r.inv.size * 1000)} / (230 × ${fmt(S.cos, 2)})` : `I = ${fmt(r.inv.size * 1000)} / (√3 × ${r.Vac} × ${fmt(S.cos, 2)})`;
+  li("Corriente alterna y protecciones", `Con cos φ = ${fmt(S.cos, 2)}: cuanto más bajo, más corriente para la misma potencia, por eso se calcula con el peor que pueda pedir la red. El magnetotérmico, por encima de 1,25 veces.${S.sum === "mt" ? " En una central, los inversores sacan 800 V y un transformador los sube a media tensión." : " Más diferencial de 30 mA y puesta a tierra."}`,
+     [`${acEq} = <em>${fmt(r.Iac, 1)} A</em>${r.inv.n > 1 ? " por inversor" : ""}`,
+      `Magnetotérmico ≥ 1,25 × ${fmt(r.Iac, 1)} = ${fmt(1.25 * r.Iac, 1)} A → <em>${fmt(r.brk)} A</em>`,
+      ...(r.trafo ? [`Transformador: ${fmt(r.pac)} kW / ${fmt(S.cos, 2)} = ${fmt(r.trafo.kva)} kVA → <em>${r.trafo.n > 1 ? r.trafo.n + " × " : ""}${fmt(r.trafo.size)} kVA</em>`] : [])]);
+  if (r.bat) li("La batería", `De tu consumo diario, el ${fmt((1 - S.dia) * 100)} % es de noche. La batería guarda eso para ${fmt(S.dias, 1)} día(s); como una de litio (LFP) se descarga hasta el 90 %, la nominal es algo mayor.`,
+     [`Noche = ${fmt(r.bat.consDay, 1)} × ${fmt(1 - S.dia, 2)} = ${fmt(r.bat.night, 1)} kWh  ·  útil = ${fmt(r.bat.night, 1)} × ${fmt(S.dias, 1)} = ${fmt(r.bat.useful, 1)} kWh`,
+      `Nominal = ${fmt(r.bat.useful, 1)} / 0,9 = ${fmt(r.bat.nom, 1)} kWh → <em>${fmt(r.bat.rec)} kWh</em>`]);
+  li("Lo que produce", r.consRef ? `Con las placas finales cubres el ${fmt(100 * r.prod / r.consRef)} % de lo que consumes.` : "", [`Producción = ${fmt(r.kwp, 2)} kWp × ${fmt(r.Y)} kWh/kWp = <em>${kwhy(r.prod)} al año</em>`]);
+  $("steps").innerHTML = L.join("");
+}
+
+// ---------- dibujo ----------
+const cv = $("cv"), g = cv.getContext("2d");
+const COL = { bg: "#0c0e10", line: "#2a2e33", text: "#e7e3db", muted: "#9b978e", acc: "#c9a063", acc2: "#8fb0c4", ok: "#8bb596", bad: "#cf7b68", dc: "#c9a063", ac: "#8fb0c4" };
+function txt(t, x, y, o = {}) {
+  g.font = `${o.w || 400} ${o.s || 18}px ${o.mono ? '"IBM Plex Mono", monospace' : '"IBM Plex Sans", sans-serif'}`;
+  g.fillStyle = o.c || COL.text; g.textAlign = o.a || "left"; g.textBaseline = o.b || "alphabetic"; g.fillText(t, x, y);
+}
+function rbox(x, y, w, h, stroke, fill = "#15181b") { g.fillStyle = fill; g.strokeStyle = stroke; g.lineWidth = 2; g.beginPath(); g.roundRect(x, y, w, h, 6); g.fill(); g.stroke(); }
+function wire(pts, col, wdt = 3) { g.strokeStyle = col; g.lineWidth = wdt; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) g.lineTo(p[0], p[1]); g.stroke(); }
+function pv(x, y, w, h) {
+  g.fillStyle = "#24384a"; g.strokeStyle = "#7d8893"; g.lineWidth = 1.2; g.fillRect(x, y, w, h); g.strokeRect(x, y, w, h);
+  g.strokeStyle = "#3d5870"; g.lineWidth = .8; g.beginPath();
+  for (let i = 1; i < 3; i++) { g.moveTo(x + w * i / 3, y); g.lineTo(x + w * i / 3, y + h); }
+  for (let j = 1; j < 4; j++) { g.moveTo(x, y + h * j / 4); g.lineTo(x + w, y + h * j / 4); }
+  g.stroke();
+}
+function draw() {
+  const r = R, S = r.S, narrow = cv.clientWidth > 0 && cv.clientWidth < 620;
+  const F = narrow ? 1.5 : 1;
+  const W = narrow ? 640 : 1000;
+  const rows = Math.min(r.s, 6), cols = Math.min(r.L, narrow ? 10 : 8);
+  const panW = narrow ? W - 48 : 290, extra = r.L > cols ? 40 : 0;
+  const gap = 6, pw = Math.min(narrow ? 52 : 40, (panW - extra) / cols - gap), ph = pw * 1.4, rowH = ph + 12;
+  const arrH = rows * rowH;
+  const dcL = r.fuseNeed ? [`Fusibles gPV ${r.fuse} A`, "Seccionador", "Sobretensiones"] : ["Seccionador", "Sobretensiones", `Cable ${r.Sdc} mm²`];
+  const acL = S.sum === "mt" ? [`Interruptor ${fmt(r.brk)} A`, `Trafo ${fmt(r.trafo.size)} kVA${r.trafo.n > 1 ? " × " + r.trafo.n : ""}`] : [`Magnetotérm. ${fmt(r.brk)} A`, "Diferencial 30 mA", "Toma de tierra"];
+  const boxH = 46 * F + 3 * 24 * F;
+  const H = narrow ? 70 * F + arrH + 60 + 3 * (boxH + 60) : 96 + Math.max(arrH + (r.s > rows ? 30 : 0), Math.max(arrH, boxH) / 2 + boxH / 2 + (r.bat ? boxH * .7 + 40 : 0)) + 30;
+  if (cv.width !== W || cv.height !== Math.round(H)) { cv.width = W; cv.height = Math.round(H); }
+  g.fillStyle = COL.bg; g.fillRect(0, 0, W, H);
+  txt(r.inv.n > 1 ? `Cada inversor (hay ${r.inv.n} iguales)` : "Esquema de tu instalación", 24, 36 * F, { s: 20 * F, w: 600 });
+  txt(`${r.s} × ${r.L} placas`, W - 24, 36 * F, { s: 16 * F, c: COL.muted, a: "right", mono: true });
+  const top = narrow ? 64 * F : 96;
+  // placas
+  let ends = [];
+  for (let i = 0; i < rows; i++) {
+    const y = top + i * rowH; let x = 24;
+    for (let j = 0; j < cols; j++) {
+      if (r.L > cols && j === cols - 1) { txt("···", x + 4, y + ph / 2 + 7, { s: 22, c: COL.muted }); x += extra; }
+      pv(x, y, pw, ph); x += pw + gap;
+    }
+    ends.push([x - gap, y + ph / 2]);
+  }
+  if (r.s > rows) txt(`+ ${r.s - rows} cadenas más`, 24, top + arrH + 18 * F, { s: 15 * F, c: COL.muted });
+  function box(x, y, w, h, col, title, big, lines) {
+    rbox(x, y, w, h, col);
+    txt(title, x + 16, y + 30 * F, { s: 17 * F, w: 600 });
+    let yy = y + 30 * F;
+    if (big) { txt(big, x + w - 14, y + 30 * F, { s: 17 * F, w: 600, mono: true, a: "right", c: col }); }
+    lines.forEach((t, i) => txt(t, x + 16, yy + (i + 1) * 24 * F + 6, { s: 15 * F, c: COL.muted }));
+  }
+  const invBig = `${fmt(r.inv.size, r.inv.size % 1 ? 1 : 0)} kW`;
+  const invL = [S.sum === "mono" ? "Monofásico" : "Trifásico", r.bat ? "Híbrido" : `Ratio ${fmt(r.ratioR, 2)}`, "CC → CA"];
+  if (!narrow) {
+    const busX = 24 + 290 + 26, midY = top + Math.max(arrH, boxH) / 2 - (r.bat && arrH < boxH * 1.7 ? 0 : 0);
+    ends.forEach(e => { wire([e, [busX, e[1]]], COL.dc, 2.5); if (r.fuseNeed) { g.fillStyle = COL.bg; g.strokeStyle = COL.acc; g.lineWidth = 2; g.fillRect(busX - 24, e[1] - 7, 16, 14); g.strokeRect(busX - 24, e[1] - 7, 16, 14); } });
+    wire([[busX, ends[0][1]], [busX, ends[ends.length - 1][1]]], COL.dc, 3);
+    const xs = [busX + 24, busX + 24 + 160 + 22, busX + 24 + 160 + 22 + 182 + 22], ws = [160, 182, W - 24 - (busX + 24 + 160 + 22 + 182 + 22)];
+    const by = midY - boxH / 2;
+    wire([[busX, midY], [xs[0], midY]], COL.dc, 4); wire([[xs[0] + ws[0], midY], [xs[1], midY]], COL.dc, 4); wire([[xs[1] + ws[1], midY], [xs[2], midY]], COL.ac, 4);
+    box(xs[0], by, ws[0], boxH, COL.acc, "Caja CC", "", dcL);
+    box(xs[1], by, ws[1], boxH, COL.text, "Inversor", invBig, invL);
+    box(xs[2], by, ws[2], boxH, COL.ac, S.sum === "mt" ? "Cuadro y trafo" : "Cuadro CA", "", acL);
+    if (r.bat) { const yb = by + boxH + 40; wire([[xs[1] + ws[1] / 2, by + boxH], [xs[1] + ws[1] / 2, yb]], COL.dc, 3); box(xs[1], yb, ws[1], boxH * .7, COL.ok, "Batería", "", [`${fmt(r.bat.rec)} kWh LFP`]); }
+  } else {
+    const busY = top + arrH + (r.s > rows ? 34 * F : 14), cx = W / 2;
+    ends.forEach(e => wire([e, [e[0] + 10, e[1]], [e[0] + 10, busY]], COL.dc, 2.5));
+    wire([[24 + 10, busY], [ends[0][0] + 10, busY]], COL.dc, 3);
+    let y = busY + 44;
+    wire([[cx, busY], [cx, y]], COL.dc, 4);
+    box(24, y, W - 48, boxH, COL.acc, "Caja de continua", "", dcL); y += boxH;
+    wire([[cx, y], [cx, y + 50]], COL.dc, 4); y += 50;
+    const iw = r.bat ? (W - 48) * .58 : W - 48;
+    box(24, y, iw, boxH, COL.text, "Inversor", invBig, invL);
+    if (r.bat) { wire([[24 + iw, y + boxH / 2], [24 + iw + 24, y + boxH / 2]], COL.dc, 3); box(24 + iw + 24, y, W - 48 - iw - 24, boxH, COL.ok, "Batería", "", [`${fmt(r.bat.rec)} kWh`, "LFP"]); }
+    y += boxH;
+    wire([[cx * (r.bat ? .6 : 1), y], [cx * (r.bat ? .6 : 1), y + 50]], COL.ac, 4); y += 50;
+    box(24, y, W - 48, boxH, COL.ac, S.sum === "mt" ? "Cuadro y transformador" : "Cuadro de alterna", "", acL);
+  }
+  // tarjetas de valores
+  $("vals").innerHTML =
+    `<div class="stat ${r.vOK ? "" : "bad"}"><b>${fmt(r.Vstr.vocC)} V</b><span>CC máxima, con ${S.tmin} °C (límite ${fmt(S.vmax)} V)</span></div>` +
+    `<div class="stat ${r.mpOK ? "" : "bad"}"><b>${fmt(r.Vstr.vmpH)}–${fmt(r.Vstr.vmpC)} V</b><span>CC de trabajo (MPPT ${fmt(S.mpLo)}–${fmt(S.mpHi)} V)</span></div>` +
+    `<div class="stat ${r.iOK ? "" : "bad"}"><b>${fmt(r.Idc, 1)} A</b><span>CC por cadena (1,25 × Isc) · ${fmt(r.Idc * r.s, 1)} A al inversor</span></div>` +
+    `<div class="stat"><b>${r.Vac} V · ${fmt(r.Iac, 1)} A</b><span>Alterna${r.inv.n > 1 ? " por inversor" : ""}, con cos φ ${fmt(S.cos, 2)}</span></div>`;
+}
+window.addEventListener("resize", () => R && draw());
+
+const cm = $("cvM"), gm = cm.getContext("2d");
+function drawMonthly() {
+  const r = R, W = cm.width, H = cm.height, padL = 90, padB = 44, padT = 30, cw = (W - padL - 20) / 12;
+  gm.fillStyle = COL.bg; gm.fillRect(0, 0, W, H);
+  const prod = MSHARE.map(f => f * r.prod), cons = r.consRef ? r.consRef / 12 : null;
+  const max = Math.max(...prod, cons || 0) * 1.15;
+  const unit = max > 2e6 ? 1e6 : max > 2e3 ? 1e3 : 1, uLab = unit === 1e6 ? "GWh" : unit === 1e3 ? "MWh" : "kWh";
+  const yv = val => H - padB - (val / max) * (H - padB - padT);
+  gm.strokeStyle = COL.line; gm.lineWidth = 1; gm.font = '15px "IBM Plex Mono", monospace'; gm.fillStyle = COL.muted; gm.textAlign = "right";
+  for (let i = 0; i <= 4; i++) { const val = max * i / 4, y = yv(val); gm.beginPath(); gm.moveTo(padL, y); gm.lineTo(W - 20, y); gm.stroke(); gm.fillText(fmt(val / unit, unit === 1 ? 0 : 1), padL - 10, y + 5); }
+  gm.textAlign = "left"; gm.fillText(uLab, 12, padT - 8);
+  prod.forEach((p, i) => {
+    const x = padL + i * cw + cw * .18, w = cw * .64;
+    gm.fillStyle = COL.acc; gm.fillRect(x, yv(p), w, H - padB - yv(p));
+    gm.fillStyle = COL.muted; gm.textAlign = "center"; gm.font = '16px "IBM Plex Sans", sans-serif'; gm.fillText(MONTHS[i], x + w / 2, H - padB + 26);
+  });
+  if (cons) {
+    gm.strokeStyle = COL.ac; gm.lineWidth = 3; gm.setLineDash([10, 7]); gm.beginPath(); gm.moveTo(padL, yv(cons)); gm.lineTo(W - 20, yv(cons)); gm.stroke(); gm.setLineDash([]);
+  }
+  gm.textAlign = "right"; gm.font = '16px "IBM Plex Sans", sans-serif';
+  gm.fillStyle = COL.acc; gm.fillText("■ producción", W - 30, padT - 8);
+  if (cons) { gm.fillStyle = COL.ac; gm.fillText("- - consumo medio", W - 170, padT - 8); }
+}
+
+applyPreset("casa");
+if (document.fonts) document.fonts.ready.then(() => { draw(); drawMonthly(); });
+</script>
+</body>
+</html>
