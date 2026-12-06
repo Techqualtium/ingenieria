@@ -47,13 +47,24 @@ const SOLAR = (() => {
   }
   const anual = perf => perf.reduce((s, h, m) => s + DIAS_MES[m] * h.reduce((a, b) => a + b, 0), 0);
 
-  // Factor de calibración por ciudad: que la orientación óptima (sur, βopt) dé el kWh/kWp de PVGIS 5.3
+  // Calibración por ciudad. Devuelve 12 factores (uno por mes).
+  // - Si hay datos mensuales de PVGIS (PVGIS_MES): k_mes = E_mes(PVGIS) / E_mes(modelo) para su misma orientación.
+  // - Si no: un único factor para que el sur con la inclinación óptima dé el kWh/kWp anual de PVGIS 5.3.
   const _k = {};
   function calibracion(ciudad, albedo) {
     const key = ciudad.n + "|" + albedo;
-    if (!_k[key]) _k[key] = ciudad.pvgis / anual(perfilBruto(ciudad, { tipo: "sur", incl: ciudad.bopt }, albedo));
+    if (_k[key]) return _k[key];
+    const ref = typeof PVGIS_MES !== "undefined" ? PVGIS_MES[ciudad.n] : null;
+    if (ref) {
+      const raw = perfilBruto(ciudad, { tipo: "az", incl: ref.incl, az: ref.az }, albedo);
+      _k[key] = raw.map((h, m) => ref.em[m] / (DIAS_MES[m] * h.reduce((a, b) => a + b, 0)));
+    } else {
+      const k = ciudad.pvgis / anual(perfilBruto(ciudad, { tipo: "sur", incl: ciudad.bopt }, albedo));
+      _k[key] = new Array(12).fill(k);
+    }
     return _k[key];
   }
+  const calibracionMensual = c => typeof PVGIS_MES !== "undefined" && !!PVGIS_MES[c.n];
 
   // Perfiles de consumo DE EJEMPLO (forma ilustrativa, no medida). Pesos relativos por hora 0..23.
   const PERFILES = {
@@ -69,7 +80,7 @@ const SOLAR = (() => {
   // Resultado de un caso
   function calcular(ciudad, caso, kwp, albedo, cons) {
     const k = calibracion(ciudad, albedo);
-    const prod = perfilBruto(ciudad, caso, albedo).map(h => h.map(v => v * k * kwp));   // kWh/h = kW medios
+    const prod = perfilBruto(ciudad, caso, albedo).map((h, m) => h.map(v => v * k[m] * kwp));   // kWh/h = kW medios
     let total = 0, auto = 0, pico = 0;
     const mensual = prod.map((h, m) => {
       let e = 0;
@@ -238,5 +249,5 @@ const SOLAR = (() => {
     g.save(); g.translate(10 * f, padT); g.textAlign = "left"; g.fillStyle = "#5d6c79"; g.fillText("kWh/mes", 0, 0); g.restore();
   }
 
-  return { DIAS_MES, MESES, PERFILES, planos, poa, perfilBruto, calibracion, consumoHorario, calcular, puntoSol, dibujarCasa, dibujarDia, dibujarMeses };
+  return { DIAS_MES, MESES, PERFILES, planos, poa, perfilBruto, calibracion, calibracionMensual, consumoHorario, calcular, puntoSol, dibujarCasa, dibujarDia, dibujarMeses };
 })();

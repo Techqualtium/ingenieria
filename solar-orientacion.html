@@ -243,7 +243,12 @@
 
     <h3>4. De luz a kWh, calibrado con datos reales</h3>
     <div class="eq">E<sub>hora</sub> [kWh] = P<sub>instalada</sub> [kWp] · G<sub>plano</sub> [kW/m²] · 1 h · k<sub>ciudad</sub></div>
-    <p>El factor k<sub>ciudad</sub> es único por ciudad y se ajusta para que una instalación al sur con la inclinación óptima produzca exactamente lo que da <b>PVGIS 5.3</b> (Comisión Europea, JRC) con un 14 % de pérdidas del sistema. Ese factor resume a la vez las nubes medias, la temperatura de los paneles, el cableado y el inversor. Ahora mismo, en <span id="kCity"></span>: k = <span id="kVal"></span>, para <span id="kPv"></span> kWh/kWp al año con <span id="kOpt"></span>.</p>
+    <p>El factor k<sub>ciudad</sub> resume a la vez las nubes medias, la temperatura de los paneles, el cableado y el inversor. Se obtiene de <b>PVGIS 5.3</b> (Comisión Europea, JRC) con un 14 % de pérdidas del sistema, de una de estas dos formas:</p>
+    <ul>
+      <li><b>Mes a mes</b>, cuando tenemos la serie mensual de PVGIS: un factor por mes, para que una instalación igual que la de PVGIS produzca exactamente lo mismo que PVGIS cada mes. Ahora: Barcelona.</li>
+      <li><b>Un factor anual</b> en el resto de ciudades: una instalación al sur con la inclinación óptima produce el kWh/kWp anual de PVGIS 5.3, y el reparto entre meses sale del modelo de cielo despejado.</li>
+    </ul>
+    <p id="kTxt"></p>
 
     <h3>5. Qué parte aprovechas en casa</h3>
     <div class="eq">Autoconsumo = Σ<sub>meses</sub> días · Σ<sub>horas</sub> mín(producción<sub>h</sub>, consumo<sub>h</sub>)</div>
@@ -256,6 +261,7 @@
     <table>
       <tr><th>Dato</th><th>Origen</th></tr>
       <tr><td>Producción anual por kWp e inclinación óptima</td><td>PVGIS 5.3, capitales de provincia, 14 % de pérdidas</td></tr>
+      <tr><td>Producción mes a mes en Barcelona</td><td>PVGIS 5.3, base SARAH3, punto 41,384 N 1,779 E, 1 kWp c-Si, 14 % de pérdidas, 35° al sur: 1.572 kWh/kWp al año (<a href="datos/pvgis/PVdata_41.384_1.779_SA3_crystSi_1kWp_14_35deg_0deg.csv">archivo CSV</a>)</td></tr>
       <tr><td>Forma horaria y estacional</td><td>Geometría solar + cielo despejado Ineichen-Perez (pvlib 0.16), turbidez de Linke mensual</td></tr>
       <tr><td>Perfiles de consumo</td><td><b>Ejemplo ilustrativo</b> creado para esta página, no medido</td></tr>
       <tr><td>Consumo anual inicial (3.500 kWh) y potencia (3,6 kWp)</td><td><b>Ejemplo</b>, cámbialos por los tuyos</td></tr>
@@ -271,7 +277,7 @@
     </ul>
     <h3>Fuentes</h3>
     <ul class="note">
-      <li>PVGIS 5.3, Comisión Europea, Joint Research Centre.</li>
+      <li>PVGIS 5.3, Comisión Europea, Joint Research Centre. Serie mensual para Barcelona exportada de PVGIS (base SARAH3, 41,384 N 1,779 E, 35°, azimut 0, 14 % de pérdidas).</li>
       <li>Ineichen, P. y Perez, R. (2002). A new airmass independent formulation for the Linke turbidity coefficient. Solar Energy 73(3).</li>
       <li>Remund, J. y otros (2003). Worldwide Linke turbidity information. ISES Solar World Congress.</li>
       <li>Martin, N. y Ruiz, J. M. (2001). Calculation of the PV modules angular losses under field conditions. Solar Energy Materials and Solar Cells 70.</li>
@@ -410,7 +416,7 @@ function texts() {
   $("tA").textContent = caseName(S.a) + " · " + S.a.incl + "°"; $("tB").textContent = caseName(S.b) + " · " + S.b.incl + "°";
   $("caseA").classList.toggle("locked", S.ref === "a"); $("caseB").classList.toggle("locked", S.ref === "b");
   $("kA").innerHTML = kpis(A); $("kB").innerHTML = kpis(B);
-  $("assume").innerHTML = [`Misma ciudad: ${city.n}`, `Misma potencia: ${fmt(S.kwp, 1)} kWp`, `Producción calibrada con PVGIS 5.3`, `Día medio de cada mes`, S.useCons ? `Consumo: ${fmt(S.cons)} kWh/año, ${S.perfil === "mio" ? "perfil propio" : "perfil de ejemplo"}` : "Sin consumo"]
+  $("assume").innerHTML = [`Misma ciudad: ${city.n}`, `Misma potencia: ${fmt(S.kwp, 1)} kWp`, SOLAR.calibracionMensual(city) ? `Calibrada mes a mes con PVGIS (SARAH3)` : `Producción anual calibrada con PVGIS 5.3`, `Día medio de cada mes`, S.useCons ? `Consumo: ${fmt(S.cons)} kWh/año, ${S.perfil === "mio" ? "perfil propio" : "perfil de ejemplo"}` : "Sin consumo"]
     .map((t, i) => `<span class="chip ${i === 4 && S.useCons ? "green" : ""}">${t}</span>`).join("") + ` <a class="chip" href="#como-se-calcula" style="text-decoration:none">Cómo se calcula ↓</a>`;
   $("sticky").innerHTML = `<span class="sa">A <b>${fmt(A.total)}</b> kWh${S.useCons ? ` · ${fmt(A.autoPct * 100)}% casa` : ""}</span><span class="sb">B <b>${fmt(B.total)}</b> kWh${S.useCons ? ` · ${fmt(B.autoPct * 100)}% casa` : ""}</span>`;
   // conclusión
@@ -423,7 +429,10 @@ function texts() {
     h += `<p>Con este consumo, en casa aprovecharías <b>${fmt(B.auto)} kWh</b> con B y <b>${fmt(A.auto)} kWh</b> con A: ${Math.abs(da) < 20 ? "prácticamente lo mismo" : `${fmt(Math.abs(da))} kWh ${da > 0 ? "más con B" : "más con A"}`}. ${A.excedente > B.excedente ? "La diferencia de producción se va casi toda a excedentes, que se pagan más baratos." : ""}</p>`;
   } else h += `<p class="note">Activa «Comparar con un consumo» para ver qué parte de cada producción coincide con lo que gastas.</p>`;
   $("verdict").innerHTML = h;
-  $("kCity").textContent = city.n; $("kVal").textContent = fmt(A.k, 3); $("kPv").textContent = fmt(city.pvgis); $("kOpt").textContent = `sur y ${city.bopt}° de inclinación`;
+  const ks = A.k, mensual = SOLAR.calibracionMensual(city);
+  $("kTxt").innerHTML = mensual
+    ? `Ahora, en ${city.n}: 12 factores entre ${fmt(Math.min(...ks), 3)} (${SOLAR.MESES[ks.indexOf(Math.min(...ks))].toLowerCase()}) y ${fmt(Math.max(...ks), 3)} (${SOLAR.MESES[ks.indexOf(Math.max(...ks))].toLowerCase()}), ajustados a la serie mensual de PVGIS (${PVGIS_MES[city.n].base}, ${PVGIS_MES[city.n].punto}, ${PVGIS_MES[city.n].incl}° al sur). Ese punto está a unos 30 km al oeste del centro de Barcelona; la posición del sol se calcula en el centro.`
+    : `Ahora, en ${city.n}: k = ${fmt(ks[0], 3)}, para ${fmt(city.pvgis)} kWh/kWp al año con orientación sur y ${city.bopt}° de inclinación.`;
 }
 function fit(cv) {
   const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
