@@ -30,6 +30,8 @@
   .explain p { margin: 0 0 10px; }
 </style>
 <link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/teoria.css">
+<script src="/teoria.js" defer></script>
 <script src="/site.js" defer></script>
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -44,6 +46,45 @@
   <p class="lead">Un punto gira en un círculo de radio 1. Su posición horizontal es el coseno, su altura es el seno, y al desenrollarlo aparece la onda.</p>
   </div>
 
+  <!--teoria--><section class="teoria" id="teoria" aria-labelledby="t-title"><div class="t-in">
+  <p class="t-kick">Antes de simular: la teoría</p>
+  <h2 id="t-title">El círculo unitario y la onda de la corriente alterna</h2>
+  <p class="t-lead">Antes de girar el punto, esto es lo que vas a ver en pantalla: por qué el coseno es la posición horizontal y el seno la altura, de dónde salen los valores exactos de 30°, 45° y 60°, qué es un radián y por qué la corriente de tu enchufe es un seno.</p>
+  <div class="t-actions"><a class="t-btn t-pdf" href="/formulas/lecciones/circulo-unitario.pdf" target="_blank" rel="noopener">Descargar la teoría en PDF</a><a class="t-btn t-skip" href="#simulador">Saltar teoría e ir al simulador ↓</a></div>
+  <p class="t-meta">PDF de 8 páginas · El círculo unitario. Si te saltas la teoría, el simulador te lo recordará.</p>
+  <nav class="t-toc" aria-label="Contenido de la teoría"><b>En esta teoría</b><ol><li><a href="#t-1">Un círculo de radio 1</a></li><li><a href="#t-2">Los valores exactos</a></li><li><a href="#t-3">Los radianes</a></li><li><a href="#t-4">La tangente</a></li><li><a href="#t-5">Del círculo a la onda</a></li></ol></nav>
+  <h3 id="t-1"><span class="n">1</span>Un círculo de radio 1</h3>
+<p>Imagina una cuerda de 1 metro atada a un poste. Si caminas alrededor con la cuerda tensa, dibujas un círculo de radio 1: el <b>círculo unitario</b>. Párate en cualquier punto, en el ángulo θ medido desde la derecha y en sentido contrario a las agujas del reloj. Tu posición son dos números:</p>
+<ul><li>cuánto estás a la derecha o a la izquierda del poste: el <b>coseno</b>, cos θ;</li><li>cuánto estás por encima o por debajo: el <b>seno</b>, sen θ.</li></ul>
+<div class="t-eq">punto = (cos θ, sen θ) &nbsp;&nbsp; cos² θ + sen² θ = 1</div>
+<p>La segunda fórmula es Pitágoras: los dos catetos son cos θ y sen θ, y la hipotenusa es la cuerda, que mide 1.</p><h3 id="t-2"><span class="n">2</span>Los valores exactos</h3>
+<p><b>30° y 60°</b> salen de partir por la mitad un triángulo equilátero de lado 1: la base queda en 1/2 y la altura, por Pitágoras, en √(1 − 1/4) = √3/2 ≈ 0,866. <b>45°</b> sale de partir un cuadrado por la diagonal: los dos catetos son iguales, así que cada uno mide √(1/2) = √2/2 ≈ 0,707.</p>
+<div class="t-scroll"><table><thead><tr><th>Ángulo</th><th class="num">Radianes</th><th class="num">cos θ</th><th class="num">sen θ</th><th class="num">tan θ</th></tr></thead><tbody>
+<tr><td>0°</td><td class="num">0</td><td class="num">1</td><td class="num">0</td><td class="num">0</td></tr>
+<tr><td>30°</td><td class="num">π/6</td><td class="num">√3/2 ≈ 0,866</td><td class="num">1/2</td><td class="num">√3/3 ≈ 0,577</td></tr>
+<tr><td>45°</td><td class="num">π/4</td><td class="num">√2/2 ≈ 0,707</td><td class="num">√2/2 ≈ 0,707</td><td class="num">1</td></tr>
+<tr><td>60°</td><td class="num">π/3</td><td class="num">1/2</td><td class="num">√3/2 ≈ 0,866</td><td class="num">√3 ≈ 1,732</td></tr>
+<tr><td>90°</td><td class="num">π/2</td><td class="num">0</td><td class="num">1</td><td class="num">no existe</td></tr>
+<tr><td>180°</td><td class="num">π</td><td class="num">−1</td><td class="num">0</td><td class="num">0</td></tr>
+<tr><td>270°</td><td class="num">3π/2</td><td class="num">0</td><td class="num">−1</td><td class="num">no existe</td></tr></tbody></table></div>
+<p>El resto del círculo repite estos números con el signo cambiado según el cuadrante: por ejemplo, 150° tiene el mismo seno que 30° (1/2) y el coseno con signo menos (−√3/2).</p><h3 id="t-3"><span class="n">3</span>Los radianes</h3>
+<p>Un <b>radián</b> es el ángulo que abarcas cuando recorres por el borde un trozo igual al radio. La circunferencia mide 2π veces el radio, así que una vuelta completa son 2π radianes:</p>
+<div class="t-eq">360° = 2π rad &nbsp;&nbsp; 180° = π rad &nbsp;&nbsp; 1 rad ≈ 57,3°</div>
+<p>Para pasar de grados a radianes, multiplica por π/180: 45° × π/180 = π/4 ≈ 0,785 rad.</p><h3 id="t-4"><span class="n">4</span>La tangente</h3>
+<p>La tangente es la pendiente del radio: cuánto sube por cada unidad que avanza.</p>
+<div class="t-eq">tan θ = sen θ ÷ cos θ</div>
+<p>Una señal de carretera del 10 % significa tan θ = 0,10: el ángulo es de unos 5,7°. A 90° el radio es vertical, el coseno vale 0 y la tangente no existe (la división entre cero no tiene sentido).</p><h3 id="t-5"><span class="n">5</span>Del círculo a la onda</h3>
+<p>Si el punto gira a velocidad constante y apuntas su altura en cada instante, dibujas la onda del <b>seno</b>. Si apuntas su posición horizontal, sale la del <b>coseno</b>, que va 90° por delante. Todo lo que gira u oscila se describe así.</p>
+<p>La corriente alterna de tu casa es un seno que da <b>50 vueltas por segundo</b> (50 Hz):</p>
+<div class="t-eq">v(t) = V<sub>pico</sub> × sen(2π × 50 × t) &nbsp;&nbsp; periodo T = 1/50 = 20 ms</div>
+<p>Los 230 V del enchufe son el valor <b>eficaz</b>; el pico es √2 veces mayor: 230 × √2 ≈ <b>325 V</b>. A los 5 ms (un cuarto de vuelta, 90°) la tensión llega a +325 V; a los 10 ms vuelve a 0; a los 15 ms está en −325 V.</p>
+<div class="t-key"><p><b>Idea clave:</b> el seno no es una fórmula de examen: es la forma de la electricidad que llega a tu casa.</p></div>
+  <details class="t-src"><summary>Fuentes y límites del modelo</summary><ul><li>Trigonometría básica: definiciones en el círculo unitario y teorema de Pitágoras.</li>
+<li>Tensión de la red en España: 230 V eficaces a 50 Hz (Reglamento Electrotécnico para Baja Tensión, UNE-EN 50160).</li></ul></details>
+  <div class="t-end"><span>¿Listo? Ahora tócalo tú.</span><a class="t-btn t-go" href="#simulador">Ir al simulador ↓</a></div>
+</div></section>
+<div id="simulador" class="sim-start"></div>
+<div class="t-skipped" id="t-skipped" role="status" hidden><span>Te has saltado la teoría.</span><a href="#teoria">Leer la teoría ↑</a><a href="/formulas/lecciones/circulo-unitario.pdf" target="_blank" rel="noopener">Descargar el PDF</a><button type="button" aria-label="Cerrar aviso">×</button></div><!--/teoria-->
   <div class="grid">
     <div>
       <canvas id="circ" width="900" height="900" aria-label="Círculo unitario con los ángulos notables"></canvas>
@@ -69,14 +110,6 @@
         <span>Ver PDF y explicaciones</span><b>De dónde salen el seno y el coseno</b><small>Lección en PDF · se abre o descarga</small>
       </a>
     </aside>
-  </div>
-
-  <div class="panel explain">
-    <h3>Explicación rápida</h3>
-    <p><b>El punto.</b> En un círculo de radio 1, el punto del ángulo θ está en (cos θ, sen θ). Como el radio mide 1, Pitágoras dice siempre que cos² θ + sen² θ = 1.</p>
-    <p><b>Los valores exactos.</b> 30° y 60° salen de partir un triángulo equilátero de lado 1: dan 1/2 y √3/2. 45° sale de partir un cuadrado por la diagonal: √2/2. El resto del círculo es un reflejo de esos puntos con el signo cambiado.</p>
-    <p><b>Los radianes.</b> Un radián es el ángulo que abarcas al recorrer por el borde un trozo igual al radio. La vuelta mide 2π radios, así que 360° = 2π rad y 180° = π rad.</p>
-    <p><b>La onda.</b> Si apuntas la altura del punto mientras gira, dibujas la onda del seno; la posición horizontal da la del coseno, adelantada 90°. Por eso el seno describe todo lo que gira u oscila, como la corriente alterna de 50 Hz.</p>
   </div>
 </main>
 

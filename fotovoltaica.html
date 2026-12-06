@@ -53,6 +53,8 @@
   .vals2 .stat.bad b { color: var(--bad); }
 </style>
 <link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/teoria.css">
+<script src="/teoria.js" defer></script>
 <script src="/site.js" defer></script>
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -67,6 +69,87 @@
   <p class="lead">Tu casa, una nave, una central o lo que quieras. Elige un tipo y una ciudad y ya tienes una instalación completa: placas, cadenas, tensiones, inversor, protecciones y producción. Puedes cambiar cualquier valor.</p>
   </div>
 
+  <!--teoria--><section class="teoria" id="teoria" aria-labelledby="t-title"><div class="t-in">
+  <p class="t-kick">Antes de simular: la teoría</p>
+  <h2 id="t-title">Cómo se dimensiona una instalación solar</h2>
+  <p class="t-lead">Antes de tocar el simulador, esto es todo lo que necesitas para entender cada número que va a salir: de dónde sale la producción, por qué las placas se ponen en fila, qué pasa con el frío y el calor, cómo se elige el inversor y cómo se protegen los cables. Al final, el ejemplo completo de una casa en Madrid con los mismos valores que verás en el simulador.</p>
+  <div class="t-actions"><a class="t-btn t-pdf" href="/formulas/lecciones/fotovoltaica.pdf" target="_blank" rel="noopener">Descargar la teoría en PDF</a><a class="t-btn t-skip" href="#simulador">Saltar teoría e ir al simulador ↓</a></div>
+  <p class="t-meta">PDF de 14 páginas · Introducción a la fotovoltaica. Si te saltas la teoría, el simulador te lo recordará.</p>
+  <nav class="t-toc" aria-label="Contenido de la teoría"><b>En esta teoría</b><ol><li><a href="#t-1">Irradiancia e irradiación</a></li><li><a href="#t-2">La placa y su ficha técnica</a></li><li><a href="#t-3">Serie y paralelo</a></li><li><a href="#t-4">El frío sube la tensión, el calor la baja</a></li><li><a href="#t-5">Cuántas placas hacen falta</a></li><li><a href="#t-6">La ventana del inversor</a></li><li><a href="#t-7">Tamaño del inversor</a></li><li><a href="#t-8">Corrientes, cables y protecciones</a></li><li><a href="#t-9">Batería (opcional)</a></li><li><a href="#t-10">Ejemplo completo: una casa en Madrid</a></li></ol></nav>
+  <h3 id="t-1"><span class="n">1</span>Irradiancia e irradiación</h3>
+<p>La <b>irradiancia</b> es la fuerza del sol en este instante, en vatios por metro cuadrado (W/m²). A mediodía y con cielo despejado llegan unos <b>1000 W/m²</b>; con nubes, entre 100 y 300 W/m².</p>
+<p>La <b>irradiación</b> es el sol acumulado durante un tiempo, en kWh/m². Para dimensionar se usa un dato todavía más práctico: la <b>producción específica</b>, los kWh que da al año cada kW de placas en ese sitio. El simulador la toma de PVGIS (Comisión Europea) para cada capital, con un 14 % de pérdidas del sistema.</p>
+<div class="t-scroll"><table><thead><tr><th>Ciudad</th><th class="num">Producción (kWh/kWp·año)</th><th class="num">Inclinación óptima</th></tr></thead><tbody>
+<tr><td>Madrid</td><td class="num">1621</td><td class="num">37°</td></tr><tr><td>Barcelona</td><td class="num">1572</td><td class="num">38°</td></tr><tr><td>Bilbao</td><td class="num">1170</td><td class="num">36°</td></tr><tr><td>Almería</td><td class="num">1723</td><td class="num">35°</td></tr></tbody></table></div>
+<div class="t-key"><p><b>Idea clave:</b> una placa se vende por su potencia pico (Wp), la que da con 1000 W/m² y la célula a 25 °C (condiciones STC). Lo que produce al año depende del sitio: 1 kWp en Madrid da unos 1621 kWh; en Bilbao, unos 1170.</p></div><h3 id="t-2"><span class="n">2</span>La placa y su ficha técnica</h3>
+<p>Una placa doméstica actual tiene entre 400 y 500 Wp, mide unos 2 m² y convierte en electricidad alrededor del 21–23 % de la luz. En el simulador, la placa por defecto es esta:</p>
+<div class="t-scroll"><table><thead><tr><th>Dato de la ficha</th><th>Qué significa</th><th class="num">Placa de 450 W</th></tr></thead><tbody>
+<tr><td>Pmáx</td><td>Potencia pico en STC</td><td class="num">450 W</td></tr>
+<tr><td>Voc</td><td>Tensión en circuito abierto (sin carga)</td><td class="num">41,5 V</td></tr>
+<tr><td>Vmp</td><td>Tensión en el punto de máxima potencia</td><td class="num">34,6 V</td></tr>
+<tr><td>Isc</td><td>Corriente de cortocircuito</td><td class="num">13,8 A</td></tr>
+<tr><td>Imp</td><td>Corriente en el punto de máxima potencia</td><td class="num">13,0 A</td></tr>
+<tr><td>β</td><td>Coeficiente de temperatura de la tensión</td><td class="num">−0,25 %/°C</td></tr>
+<tr><td>Medidas</td><td>Largo × ancho</td><td class="num">1,90 × 1,13 m</td></tr></tbody></table></div>
+<p>Comprueba que cuadra: Vmp × Imp = 34,6 V × 13,0 A = 449,8 W ≈ 450 W.</p><h3 id="t-3"><span class="n">3</span>Serie y paralelo</h3>
+<p>Las placas se conectan como las pilas de un mando a distancia:</p>
+<ul><li><b>En serie</b> (en fila, una «cadena»): se suman los voltios y la corriente es la misma. Cinco placas de 34,6 V dan 5 × 34,6 = <b>173 V</b> a 13,0 A.</li>
+<li><b>En paralelo</b>: se suman los amperios y la tensión es la misma. Tres cadenas de 13,0 A dan 39 A.</li></ul>
+<p>En una casa se usa casi siempre una cadena en serie: más tensión y menos corriente, así que los cables pueden ser más finos y se pierde menos.</p><h3 id="t-4"><span class="n">4</span>El frío sube la tensión, el calor la baja</h3>
+<p>La tensión de una placa cambia con la temperatura de la célula. Con β negativo, cada grado por debajo de 25 °C la sube, y cada grado por encima la baja:</p>
+<div class="t-eq">V(T) = V<sub>STC</sub> × [1 + β × (T − 25 °C)]</div>
+<p>Por eso hay dos casos peligrosos que se calculan siempre:</p>
+<ul><li><b>Mañana de invierno a −5 °C</b> (la mínima del sitio): Voc = 41,5 × [1 + 0,0025 × 30] = 41,5 × 1,075 = <b>44,61 V</b> por placa. Es la tensión más alta que puede aparecer: la cadena nunca puede pasar del máximo del inversor.</li>
+<li><b>Tarde de verano con la célula a 70 °C</b>: Vmp = 34,6 × [1 − 0,0025 × 45] = 34,6 × 0,8875 = <b>30,71 V</b> por placa. Es la tensión más baja en funcionamiento: la cadena tiene que seguir por encima del mínimo del inversor para que no se apague.</li></ul>
+<div class="t-key"><p><b>Idea clave:</b> la longitud de la cadena se decide con el frío (tensión máxima) y con el calor (tensión mínima), nunca con los 25 °C de la ficha.</p></div><h3 id="t-5"><span class="n">5</span>Cuántas placas hacen falta</h3>
+<p>Si quieres cubrir un consumo anual E con una producción específica Y:</p>
+<div class="t-eq">Potencia pico necesaria (kWp) = E (kWh/año) ÷ Y (kWh/kWp·año)</div>
+<p>La producción específica baja un poco si las placas no están a la inclinación y orientación óptimas. El simulador usa la fórmula del Pliego de Condiciones Técnicas del IDAE:</p>
+<div class="t-eq">Pérdidas = 1,2 × 10⁻⁴ × (β − β<sub>ópt</sub>)² + 3,5 × 10⁻⁵ × α²</div>
+<p>donde β es la inclinación y α el ángulo respecto al sur (el segundo término solo se aplica con más de 15° de inclinación). Con 30° en Madrid (óptima 37°) y al sur: 1,2 × 10⁻⁴ × 7² = 0,59 %, así que Y = 1621 × (1 − 0,0059) = <b>1611 kWh/kWp</b>.</p>
+<p>Para 3500 kWh al año: 3500 ÷ 1611 = 2,17 kWp → con placas de 450 W, 2,17 ÷ 0,45 = 4,8 → <b>5 placas</b> (2,25 kWp).</p><h3 id="t-6"><span class="n">6</span>La ventana del inversor</h3>
+<p>El inversor convierte la corriente continua de las placas en la alterna de 230 V de tu casa. Su ficha pone tres límites de tensión de entrada:</p>
+<ul><li><b>Tensión máxima de continua</b> (en una casa, 600 V): la cadena no la puede superar ni el día más frío.</li>
+<li><b>Ventana del seguidor MPPT</b> (por ejemplo, 80–550 V): dentro de ella el inversor saca el máximo de las placas.</li></ul>
+<div class="t-eq">N<sub>máx</sub> = mín( 600 ÷ Voc<sub>frío</sub> ; 550 ÷ Vmp<sub>frío</sub> ) &nbsp;&nbsp; N<sub>mín</sub> = 80 ÷ Vmp<sub>calor</sub></div>
+<p>Con la placa de 450 W a −5 °C y 70 °C: N<sub>máx</sub> = mín(600 ÷ 44,61 ; 550 ÷ 37,20) = mín(13,4 ; 14,8) → <b>13 placas</b>. N<sub>mín</sub> = 80 ÷ 30,71 = 2,6 → <b>3 placas</b>. Una cadena de 5 placas cabe sin problema.</p><h3 id="t-7"><span class="n">7</span>Tamaño del inversor</h3>
+<p>Las placas casi nunca dan su potencia pico (hace falta sol perfecto y frío a la vez), así que el inversor se elige algo más pequeño. La relación entre ambos es el <b>ratio placas/inversor</b>; lo normal es entre 1,10 y 1,25.</p>
+<div class="t-eq">Potencia del inversor ≈ kWp ÷ ratio = 2,25 ÷ 1,15 = 1,96 kW → inversor de 2 kW</div>
+<p>Ratio real: 2,25 ÷ 2 = <b>1,125</b>. Por encima de 1,35 el inversor recortaría demasiada energía en las horas buenas; por debajo de 0,95 está sobredimensionado.</p><h3 id="t-8"><span class="n">8</span>Corrientes, cables y protecciones</h3>
+<p>Todo lo que protege se calcula en el peor caso. En continua, cada cadena se calcula con <b>1,25 veces la corriente de cortocircuito</b>, porque un día de mucho sol puede dar más de lo normal:</p>
+<div class="t-eq">I<sub>CC</sub> = 1,25 × Isc = 1,25 × 13,8 = 17,25 A</div>
+<p>Esa corriente tiene que caber en la entrada del inversor (en el ejemplo, 18 A). Con tres cadenas o más en paralelo, cada una lleva su fusible de al menos 1,5 × Isc (20,7 A → fusible de 25 A).</p>
+<p><b>Sección del cable de continua.</b> Se busca que no se pierda más del 1,5 % de la tensión por el camino (REBT, ITC-BT-40):</p>
+<div class="t-eq">S = 2 × L × I ÷ (γ × ΔV) &nbsp;&nbsp; con γ = 44 m/(Ω·mm²) para el cobre</div>
+<p>Con 15 m entre placas e inversor y ΔV = 1,5 % de 173 V = 2,60 V: S = 2 × 15 × 17,25 ÷ (44 × 2,60) = 4,53 mm² → <b>6 mm²</b> (la siguiente sección comercial).</p>
+<p><b>En alterna.</b> La corriente sale de la potencia del inversor: en monofásico I = P ÷ (V × cos φ); en trifásico I = P ÷ (√3 × V × cos φ). Con 2 kW a 230 V y cos φ = 1: I = <b>8,70 A</b>. El magnetotérmico se elige por encima de 1,25 × I = 10,9 A → <b>16 A</b>.</p><h3 id="t-9"><span class="n">9</span>Batería (opcional)</h3>
+<p>La batería guarda lo que sobra de día para usarlo de noche. Se dimensiona con el consumo que haces cuando no hay sol:</p>
+<div class="t-eq">Capacidad nominal = consumo diario × (1 − parte de día) × días de reserva ÷ 0,9</div>
+<p>El 0,9 es la profundidad de descarga habitual de una batería de litio. Con 3500 kWh al año (9,59 kWh al día), un 40 % de consumo de día y 1 día de reserva: 9,59 × 0,6 × 1 ÷ 0,9 = <b>6,39 kWh</b> → se redondea al tamaño comercial siguiente.</p><h3 id="t-10"><span class="n">10</span>Ejemplo completo: una casa en Madrid</h3>
+<p>Son los valores con los que arranca el simulador en «Casa». Compruébalos tú mismo:</p>
+<div class="t-scroll"><table><tbody>
+<tr><td>Consumo a cubrir</td><td class="num">3500 kWh/año</td></tr>
+<tr><td>Producción específica (30°, sur)</td><td class="num">1611 kWh/kWp</td></tr>
+<tr><td>Potencia necesaria</td><td class="num">2,17 kWp</td></tr>
+<tr><td>Placas de 450 W</td><td class="num">5 (2,25 kWp)</td></tr>
+<tr><td>Cadena: Voc con −5 °C</td><td class="num">5 × 44,61 = 223,1 V ≤ 600 V</td></tr>
+<tr><td>Cadena: Vmp con 70 °C</td><td class="num">5 × 30,71 = 153,5 V ≥ 80 V</td></tr>
+<tr><td>Inversor</td><td class="num">2 kW (ratio 1,125)</td></tr>
+<tr><td>Corriente por cadena</td><td class="num">17,25 A</td></tr>
+<tr><td>Cable de continua (15 m)</td><td class="num">6 mm²</td></tr>
+<tr><td>Corriente en alterna</td><td class="num">8,70 A → magnetotérmico de 16 A</td></tr>
+<tr><td>Producción anual</td><td class="num">2,25 × 1611 = 3626 kWh</td></tr>
+<tr><td>Superficie de placas</td><td class="num">5 × 1,90 × 1,13 = 10,7 m²</td></tr>
+</tbody></table></div>
+  <details class="t-src"><summary>Fuentes y límites del modelo</summary><ul><li>Producción por kWp e inclinación óptima: PVGIS 5.3 (Comisión Europea, JRC), con 14 % de pérdidas del sistema.</li>
+<li>Pérdidas por inclinación y orientación: Pliego de Condiciones Técnicas de Instalaciones Conectadas a Red, IDAE.</li>
+<li>Caída de tensión del 1,5 % y protecciones: REBT, ITC-BT-40. Autoconsumo: RD 244/2019.</li>
+<li>Placas: valores típicos de fichas técnicas de 2024–2026. Usa siempre los de tu modelo.</li>
+<li>Es una herramienta para aprender. Una instalación real la diseña y legaliza un instalador autorizado.</li></ul></details>
+  <div class="t-end"><span>¿Listo? Ahora tócalo tú.</span><a class="t-btn t-go" href="#simulador">Ir al simulador ↓</a></div>
+</div></section>
+<div id="simulador" class="sim-start"></div>
+<div class="t-skipped" id="t-skipped" role="status" hidden><span>Te has saltado la teoría.</span><a href="#teoria">Leer la teoría ↑</a><a href="/formulas/lecciones/fotovoltaica.pdf" target="_blank" rel="noopener">Descargar el PDF</a><button type="button" aria-label="Cerrar aviso">×</button></div><!--/teoria-->
   <div class="grid3">
     <!-- ENTRADAS -->
     <aside>
@@ -146,7 +229,7 @@
         <h3>Resultado</h3>
         <div class="res" id="res"></div>
       </div>
-      <a class="lesson-btn" href="solar-orientacion.html?caso=sur-vs-este-oeste">
+      <a class="lesson-btn" href="solar-orientacion.html">
         <span>Antes de dimensionar</span><b>¿Sur o este-oeste?</b><small>Compara dos orientaciones con tu consumo</small>
       </a>
       <a class="lesson-btn" href="https://techqualtium.github.io/formulas/lecciones/fotovoltaica.pdf" target="_blank" rel="noopener">
@@ -159,22 +242,6 @@
     <h3>El cálculo, paso a paso</h3>
     <p style="color:var(--muted);margin:0 0 8px">Con tus números. Todo lo peligroso se calcula en el peor caso: tensión con el frío, corriente con más sol del normal y cos φ por debajo de 1.</p>
     <ol class="steps" id="steps"></ol>
-  </div>
-
-  <div class="panel explain">
-    <h3>Explicación rápida</h3>
-    <p><b>Placas en fila (cadena).</b> Se suman los voltios. Con frío la tensión sube, así que la cadena se calcula a la temperatura mínima para no pasarse nunca del máximo del inversor. Con calor baja, y tiene que seguir dentro de su ventana MPPT.</p>
-    <p><b>Placas en paralelo.</b> Se suman los amperios. Por eso cables y fusibles se calculan con 1,25 veces la corriente de cortocircuito, y con tres o más cadenas en paralelo cada una lleva su fusible.</p>
-    <p><b>Inversor.</b> Algo más pequeño que las placas (ratio 1,1 a 1,25), porque casi nunca dan su pico. En alterna, la corriente se calcula con el cos φ más bajo que pueda pedir la red.</p>
-    <details><summary>Fuentes y límites</summary>
-      <ul>
-        <li>Producción por kWp e inclinación óptima: PVGIS 5.3 (Comisión Europea, JRC) para las capitales, con 14 % de pérdidas del sistema.</li>
-        <li>Pérdidas por inclinación y orientación: fórmula del Pliego de Condiciones Técnicas del IDAE.</li>
-        <li>Caída de tensión 1,5 % y protecciones: REBT, ITC-BT-40. Autoconsumo: RD 244/2019.</li>
-        <li>Placas: valores típicos de fichas técnicas de 2024-2026; usa siempre los de tu modelo. Reparto mensual aproximado para España.</li>
-        <li>Es una herramienta para aprender. Una instalación real la diseña y legaliza un instalador autorizado.</li>
-      </ul>
-    </details>
   </div>
 </main>
 
