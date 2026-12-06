@@ -3,186 +3,438 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>¿Cuánta energía tiene un rayo? · Techqualtium</title>
-<meta name="description" content="Simulador de rayo: corriente, tensión, energía, temperatura y distancia del trueno.">
+<title>Simulador de rayo · Techqualtium</title>
+<meta name="description" content="Simulador de rayo a cámara lenta: líder escalonado, conexión y descarga de retorno. Energía, temperatura y a qué distancia es peligroso para una persona.">
 <meta name="theme-color" content="#0b0f17">
 <link rel="stylesheet" href="sim.css">
+<style>
+  [hidden] { display: none !important; }
+  main.wide { max-width: 1500px; }
+  h3 { margin: 4px 0 10px; font-size: 1.1rem; }
+  .presets button.on { border-color: var(--accent); color: var(--accent); }
+  .view { display: flex; gap: 8px; margin: 10px 0; }
+  .view button { flex: 1; font-size: 1.05rem; font-weight: 700; padding: 12px; }
+  .simgrid { display: grid; grid-template-columns: 300px minmax(0, 1fr) 330px; gap: 14px; align-items: start; }
+  .side { position: sticky; top: 10px; max-height: calc(100vh - 20px); overflow: auto; }
+  .side .panel:first-child { margin-top: 0; }
+  .center { position: sticky; top: 10px; }
+  .center canvas { width: auto; max-width: 100%; max-height: calc(100vh - 120px - 110px); margin: 0 auto; }
+  .side .stat b { font-size: 1.15rem; }
+  .timebar { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px; margin-top: 8px; }
+  .timebar .row { display: flex; align-items: center; gap: 10px; }
+  .timebar input { flex: 1; }
+  .timebar button { background: var(--accent); color: #111; border: 0; border-radius: 999px; font-weight: 800; width: 46px; height: 46px; font-size: 1.1rem; cursor: pointer; flex: none; }
+  #tLabel { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--accent); }
+  #phase { color: var(--muted); font-size: .9rem; }
+  #ficha { background: #0e1420; border: 1px solid var(--accent); border-radius: 12px; padding: 12px 14px; }
+  #ficha h4 { margin: 0 0 6px; color: var(--accent); font-size: 1.05rem; }
+  #ficha p { margin: 0 0 6px; font-size: .95rem; }
+  .risk { border-radius: 12px; padding: 10px 12px; margin: 10px 0; font-weight: 600; }
+  .risk.r3 { background: #3b1114; border: 1px solid var(--bad); }
+  .risk.r2 { background: #3a2a0c; border: 1px solid #f59e0b; }
+  .risk.r1 { background: #0f2a18; border: 1px solid var(--ok); }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 6px; text-align: right; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 600; }
+  tr.cur td { color: var(--accent); font-weight: 700; }
+  .resgrid { display: grid; gap: 14px; grid-template-columns: 1fr 1fr; }
+  @media (max-width: 1050px) {
+    .simgrid { display: flex; flex-direction: column; }
+    .center { order: -1; top: 0; z-index: 5; background: var(--bg); padding: 4px 0 6px; width: 100%; }
+    .center canvas { height: 42vh; max-height: none; }
+    .side { position: static; max-height: none; overflow: visible; width: 100%; }
+    .resgrid { grid-template-columns: 1fr; }
+  }
+</style>
 </head>
 <body>
-<main>
+<main class="wide">
   <div class="top"><a href="./">← Simuladores</a><a href="https://techqualtium.github.io/">Techqualtium</a></div>
-  <h1>⚡ ¿Cuánta energía tiene un rayo?</h1>
-  <p class="lead">Mueve los deslizadores. Toca el cielo para lanzar otro rayo.</p>
+  <h1>⚡ Simulador de rayo</h1>
+  <p class="lead">Un rayo a cámara lenta, de la nube al suelo, con una persona cerca. Mueve el tiempo o pulsa ▶.</p>
+  <div class="presets view" id="viewTabs"><button data-v="sim" class="on">⚡ Simulador</button><button data-v="res">📊 Resultados</button></div>
 
-  <canvas id="cv" width="720" height="420" aria-label="Animación de un rayo"></canvas>
+  <section id="v-sim" class="simgrid">
+    <aside class="side">
+      <div class="panel">
+        <h3>El rayo</h3>
+        <div class="ctrl">
+          <label for="I">Corriente máxima <output id="Io"></output></label>
+          <input id="I" type="range" min="5" max="300" step="1" value="30">
+          <small>Típico: 30.000 A. Los positivos pueden pasar de 200.000 A.</small>
+        </div>
+        <div class="ctrl">
+          <label for="V">Tensión nube–suelo <output id="Vo"></output></label>
+          <input id="V" type="range" min="10" max="1000" step="10" value="300">
+        </div>
+        <div class="ctrl">
+          <label for="Q">Carga que baja <output id="Qo"></output></label>
+          <input id="Q" type="range" min="1" max="100" step="1" value="5">
+          <small>Unos 5 C por golpe en un rayo típico.</small>
+        </div>
+        <div class="ctrl">
+          <label for="H">Altura de la base de la nube <output id="Ho"></output></label>
+          <input id="H" type="range" min="1" max="4" step="0.1" value="2">
+        </div>
+        <div class="presets">
+          <button data-p="30,300,5">Típico</button>
+          <button data-p="10,100,2">Flojo</button>
+          <button data-p="250,1000,80">Positivo bestia</button>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="E"></b><span>Energía</span></div>
+        <div class="stat"><b id="kwh"></b><span>En kWh</span></div>
+        <div class="stat"><b id="rs"></b><span>Distancia de salto final</span></div>
+        <div class="stat"><b>≈ 30.000 °C</b><span>Canal: 5 veces el Sol</span></div>
+      </div>
+    </aside>
 
-  <div class="panel">
-    <div class="ctrl">
-      <label for="I">Corriente máxima <output id="Io"></output></label>
-      <input id="I" type="range" min="5" max="300" step="1" value="30">
-      <small>Un rayo típico ronda los 30.000 A. Los más bestias (positivos) pasan de 200.000 A.</small>
+    <div class="center">
+      <canvas id="scene" width="900" height="900" aria-label="Rayo cayendo cerca de una persona"></canvas>
+      <div class="timebar">
+        <div class="row"><button id="play" aria-label="Reproducir">▶</button><input id="t" type="range" min="0" max="1000" step="1" value="0"></div>
+        <div><span id="tLabel"></span> · <span id="phase"></span></div>
+      </div>
     </div>
-    <div class="ctrl">
-      <label for="V">Tensión nube–suelo <output id="Vo"></output></label>
-      <input id="V" type="range" min="10" max="1000" step="10" value="300">
-      <small>Entre decenas y cientos de millones de voltios. Un enchufe: 230 V.</small>
-    </div>
-    <div class="ctrl">
-      <label for="Q">Carga que baja al suelo <output id="Qo"></output></label>
-      <input id="Q" type="range" min="1" max="100" step="1" value="5">
-      <small>En culombios. Un rayo típico descarga unos 5 C por golpe y 15-20 C por destello completo.</small>
-    </div>
-    <div class="presets">
-      <button data-p="30,300,5">Rayo típico</button>
-      <button data-p="10,100,2">Rayo flojo</button>
-      <button data-p="250,1000,80">Rayo positivo bestia</button>
-    </div>
-  </div>
 
-  <div class="stats">
-    <div class="stat"><b id="E"></b><span>Energía (≈ carga × tensión)</span></div>
-    <div class="stat"><b id="P"></b><span>Potencia en el pico</span></div>
-    <div class="stat"><b id="kwh"></b><span>En kWh, como tu factura</span></div>
-    <div class="stat"><b id="casa"></b><span>Luz de una casa española</span></div>
-    <div class="stat"><b id="movil"></b><span>Cargas de móvil completas</span></div>
-    <div class="stat"><b id="gaso"></b><span>Litros de gasolina equivalentes</span></div>
-    <div class="stat wide"><b>≈ 30.000 °C</b><span>Temperatura del canal: unas 5 veces la superficie del Sol (≈ 5.500 °C). Por eso el aire explota y suena el trueno.</span></div>
-  </div>
+    <aside class="side">
+      <div class="panel"><div id="ficha"></div></div>
+      <div class="panel">
+        <h3>La persona</h3>
+        <div class="ctrl">
+          <label for="d">Distancia al punto de impacto <output id="do"></output></label>
+          <input id="d" type="range" min="0" max="100" step="0.5" value="15">
+          <small>El rayo cae en el árbol. Tú estás a esta distancia.</small>
+        </div>
+        <div class="ctrl">
+          <label>Tipo de suelo</label>
+          <div class="presets" id="soil">
+            <button data-r="30">Mojado</button>
+            <button data-r="100" class="on">Normal</button>
+            <button data-r="1000">Seco / arena</button>
+          </div>
+        </div>
+        <div id="risk" class="risk"></div>
+        <div class="stats">
+          <div class="stat"><b id="vstep"></b><span>Tensión de paso (pies a 1 m)</span></div>
+          <div class="stat"><b id="ibody"></b><span>Corriente por las piernas (pico)</span></div>
+        </div>
+      </div>
+    </aside>
+  </section>
 
-  <div class="wow" id="wow"></div>
-
-  <div class="panel">
-    <h2 style="margin:0 0 4px;font-size:1.2rem">⏱️ ¿A qué distancia ha caído?</h2>
-    <div class="ctrl">
-      <label for="T">Segundos entre el destello y el trueno <output id="To"></output></label>
-      <input id="T" type="range" min="0" max="30" step="0.5" value="3">
+  <section id="v-res" hidden>
+    <div class="resgrid">
+      <div>
+        <div class="panel">
+          <h3>⚡ Energía de este rayo</h3>
+          <div class="stats">
+            <div class="stat"><b id="r_E"></b><span>Energía (≈ carga × tensión)</span></div>
+            <div class="stat"><b id="r_P"></b><span>Potencia en el pico</span></div>
+            <div class="stat"><b id="r_kwh"></b><span>En kWh, como tu factura</span></div>
+            <div class="stat"><b id="r_casa"></b><span>Luz de una casa española</span></div>
+            <div class="stat"><b id="r_movil"></b><span>Cargas de móvil</span></div>
+            <div class="stat"><b id="r_gaso"></b><span>Litros de gasolina</span></div>
+          </div>
+          <div class="wow" id="r_wow"></div>
+        </div>
+        <div class="panel">
+          <h3>⏱️ Los tiempos de este rayo</h3>
+          <table id="r_times"></table>
+        </div>
+        <div class="panel">
+          <h3>🔊 ¿A qué distancia ha caído?</h3>
+          <div class="ctrl">
+            <label for="T">Segundos entre destello y trueno <output id="To"></output></label>
+            <input id="T" type="range" min="0" max="30" step="0.5" value="3">
+          </div>
+          <div class="stat wide" id="distBox"><b id="dist"></b><span id="distTxt"></span></div>
+          <small style="color:var(--muted)">El sonido va a unos 343 m/s. Truco: segundos ÷ 3 = kilómetros.</small>
+        </div>
+      </div>
+      <div>
+        <div class="panel">
+          <h3>🧍 ¿A qué distancia es peligroso?</h3>
+          <p style="color:var(--muted);margin-top:0">Rayo de <span id="r_I"></span> en un árbol, suelo <span id="r_soil"></span>. Valores de pico, duran microsegundos.</p>
+          <table id="r_danger"></table>
+        </div>
+        <div class="panel">
+          <h3>Cómo hiere un rayo a la gente (NWS)</h3>
+          <table>
+            <tr><th>Mecanismo</th><th>% de víctimas</th></tr>
+            <tr><td>Corriente por el suelo</td><td>40-50 %</td></tr>
+            <tr><td>Descarga lateral (desde un árbol u objeto)</td><td>20-30 %</td></tr>
+            <tr><td>Conducción (cables, tuberías, vallas)</td><td>15-25 %</td></tr>
+            <tr><td>Líder ascendente desde la propia persona</td><td>10-15 %</td></tr>
+            <tr><td>Impacto directo</td><td>3-5 %</td></tr>
+          </table>
+        </div>
+      </div>
     </div>
-    <div class="stats">
-      <div class="stat wide" id="distBox"><b id="dist"></b><span id="distTxt"></span></div>
-    </div>
-    <small style="color:var(--muted)">La luz llega casi al instante; el sonido va a unos 343 m/s (aire a 20 °C). Truco: segundos ÷ 3 = kilómetros.</small>
-  </div>
-
-  <details>
-    <summary>¿Por qué no aprovechamos la energía de los rayos?</summary>
-    <p>Porque es mucha potencia durante muy poco tiempo (microsegundos), cae donde quiere y la mayor parte se va en calor, luz y sonido. Un rayo típico equivale a unos cientos de kWh: la luz de una casa durante semanas, no la de una ciudad.</p>
-  </details>
-  <details>
-    <summary>Fuentes y simplificaciones</summary>
-    <ul>
-      <li>NOAA / National Weather Service: un rayo típico ronda los 300 millones de voltios y 30.000 A; el canal alcanza unos 50.000 °F (~27.700 °C).</li>
-      <li>Rakov &amp; Uman, <i>Lightning: Physics and Effects</i> (2003): corriente mediana del primer golpe negativo ~30 kA; carga ~5 C por golpe.</li>
-      <li>Energía estimada como E ≈ Q·V (orden de magnitud; el valor real depende de cómo cae la tensión durante la descarga).</li>
-      <li>Consumo medio de un hogar en España ≈ 3.500 kWh/año (≈ 9,6 kWh/día). Móvil ≈ 15 Wh por carga. Gasolina ≈ 32 MJ/L.</li>
-    </ul>
-  </details>
+    <details>
+      <summary>Fuentes y simplificaciones</summary>
+      <ul>
+        <li>NOAA / National Weather Service: "How Lightning Strikes People" (porcentajes por mecanismo; la descarga lateral salta desde objetos a uno o dos pies). Un rayo típico ronda los 300 MV y 30 kA; el canal llega a ~27.700 °C.</li>
+        <li>Rakov &amp; Uman, <i>Lightning: Physics and Effects</i> (2003): líder escalonado a ~2·10⁵ m/s con pasos de ~50 m; descarga de retorno a ~1/3 de la velocidad de la luz; subida de corriente ~5 µs; 3-5 golpes por destello separados ~60 ms.</li>
+        <li>IEC 62305 / modelo electrogeométrico: distancia de salto final r = 10·I^0,65 (r en m, I en kA). Es el radio de la "esfera rodante" de los pararrayos.</li>
+        <li>Tensión de paso: suelo homogéneo con electrodo semiesférico, V(r) = ρI / 2πr. Corriente por las piernas con cuerpo de 1.000 Ω y 3ρ por pie (criterio de IEEE Std 80). Umbrales de riesgo orientativos: la realidad depende de la duración, del calzado y del camino de la corriente.</li>
+        <li>Energía ≈ Q·V (orden de magnitud). Hogar en España ≈ 3.500 kWh/año. Móvil ≈ 15 Wh. Gasolina ≈ 32 MJ/L.</li>
+      </ul>
+    </details>
+  </section>
 
   <footer>Gratis y sin registro · <a href="https://techqualtium.github.io/">techqualtium.github.io</a></footer>
 </main>
 
 <script>
 const $ = id => document.getElementById(id);
-const fmt = (x, d = 0) => x.toLocaleString("es-ES", { maximumFractionDigits: d, minimumFractionDigits: 0 });
+const fmt = (x, d = 0) => x.toLocaleString("es-ES", { maximumFractionDigits: d });
+const V_LEADER = 2e5, V_RETURN = 1e8, RS_WINDOW = 100e-6, AFTER = 0.3;
+const STROKES = [0.06, 0.12, 0.18];      // golpes siguientes (s tras el primero)
+let rho = 100;
 
-function siPower(w) {
-  if (w >= 1e12) return fmt(w / 1e12, 1) + " TW";
-  if (w >= 1e9) return fmt(w / 1e9, 1) + " GW";
-  return fmt(w / 1e6, 0) + " MW";
-}
-function siEnergy(j) {
-  if (j >= 1e9) return fmt(j / 1e9, 2) + " GJ";
-  return fmt(j / 1e6, 0) + " MJ";
-}
-function duration(days) {
-  if (days < 1) return fmt(days * 24, 0) + " horas";
-  if (days < 60) return fmt(days, 0) + " días";
-  if (days < 730) return fmt(days / 30.4, 1) + " meses";
-  return fmt(days / 365, 1) + " años";
-}
-
-function update(e) {
-  const IkA = +$("I").value, VMV = +$("V").value, Q = +$("Q").value, T = +$("T").value;
-  $("Io").textContent = fmt(IkA * 1000) + " A";
-  $("Vo").textContent = fmt(VMV) + " millones de V";
-  $("Qo").textContent = Q + " C";
-  const E = Q * VMV * 1e6;           // J
-  const P = IkA * 1e3 * VMV * 1e6;   // W (pico)
-  const kwh = E / 3.6e6;
-  $("E").textContent = siEnergy(E);
-  $("P").textContent = siPower(P);
-  $("kwh").textContent = fmt(kwh) + " kWh";
-  $("casa").textContent = duration(kwh / 9.6);
-  $("movil").textContent = fmt(kwh * 1000 / 15);
-  $("gaso").textContent = fmt(E / 32e6) + " L";
-  const espana = 28e9; // demanda media de España ≈ 28 GW
-  $("wow").innerHTML = `Durante una fracción de milisegundo este rayo descarga <b>${fmt(P / espana, 0)} veces</b> la potencia que consume toda España en ese momento (≈ 28 GW)… pero solo dura microsegundos.`;
-
-  const d = T * 343;
-  $("To").textContent = fmt(T, 1) + " s";
-  $("dist").textContent = d < 1000 ? fmt(d) + " m" : fmt(d / 1000, 1) + " km";
-  let txt, cls;
-  if (T < 10) { txt = "¡Muy cerca! Si oyes el trueno, estás al alcance de un rayo: métete en un edificio o en un coche."; cls = "bad"; }
-  else if (T < 30) { txt = "Aún puede alcanzarte: los rayos caen a más de 10 km de la tormenta."; cls = "bad"; }
-  else { txt = "Lejos, pero espera 30 minutos tras el último trueno antes de salir."; cls = "ok"; }
-  $("distTxt").textContent = txt;
-  $("distBox").className = "stat wide " + cls;
-  if (!e || e.target.id !== "T") strike();
+// ---------- Física ----------
+const strikeDist = IkA => 10 * Math.pow(IkA, 0.65);               // m
+const potential = (I, r) => rho * I / (2 * Math.PI * Math.max(r, 0.3));
+const stepV = (I, r) => potential(I, r) - potential(I, r + 1);
+const bodyI = vs => vs / (1000 + 6 * rho);                          // A
+function riskAt(d, IkA) {
+  const I = IkA * 1000, vs = stepV(I, d), ib = bodyI(vs), rs = strikeDist(IkA);
+  if (d < 2) return { lvl: 3, txt: "Descarga lateral: el rayo salta del árbol a tu cuerpo. Riesgo muy alto." };
+  if (ib > 1) return { lvl: 3, txt: `Corriente por el suelo muy peligrosa: unos ${fmt(ib, 1)} A por las piernas.` };
+  if (ib > 0.1 || d < rs) return { lvl: 2, txt: d < rs && ib <= 0.1 ? "Estás dentro de la distancia de salto: tu cuerpo podría lanzar un líder ascendente." : "Puede herir: quemaduras, caídas, parálisis temporal de piernas." };
+  return { lvl: 1, txt: "Lejos de los efectos directos. Pero si oyes el trueno, estás al alcance del siguiente rayo." };
 }
 
-// ---------- Animación ----------
-const cv = $("cv"), ctx = cv.getContext("2d");
-let bolt = [], flash = 0, lastStrike = 0;
-function makeBolt(x0, y0, x1, y1, depth, width, out) {
-  if (depth === 0) { out.push({ x0, y0, x1, y1, w: width }); return; }
-  const mx = (x0 + x1) / 2 + (Math.random() - .5) * Math.abs(y1 - y0) * .5;
-  const my = (y0 + y1) / 2;
-  makeBolt(x0, y0, mx, my, depth - 1, width, out);
-  makeBolt(mx, my, x1, y1, depth - 1, width, out);
-  if (depth > 2 && Math.random() < .45) {
-    const bx = mx + (Math.random() - .5) * 220, by = my + Math.random() * 120;
-    makeBolt(mx, my, bx, by, depth - 2, width * .4, out);
+// ---------- Tiempo: deslizador por tramos ----------
+let P = {};
+function timeOf(s) {
+  const tL = P.H * 1000 / V_LEADER;
+  if (s <= 400) return tL * s / 400;
+  if (s <= 650) return tL + RS_WINDOW * (s - 400) / 250;
+  return tL + RS_WINDOW + AFTER * (s - 650) / 350;
+}
+function fmtT(t) {
+  if (t < 1e-3) return fmt(t * 1e6, 0) + " µs";
+  if (t < 1) return fmt(t * 1e3, t < 0.01 ? 2 : 1) + " ms";
+  return fmt(t, 2) + " s";
+}
+const FICHAS = {
+  leader: ["1 · Líder escalonado", "Un canal de aire ionizado baja de la nube a saltos de unos 50 m, con pausas de decenas de microsegundos. Avanza a unos 200 km/s (de media) y casi no se ve. Se ramifica buscando camino."],
+  streamer: ["2 · Líderes ascendentes", "Cuando el líder está a la distancia de salto, del suelo suben chispas hacia arriba: desde el árbol… y también desde una persona si está cerca. La primera que conecta decide dónde cae."],
+  ret: ["3 · Descarga de retorno", "¡Conexión! La corriente sube a su máximo en unos 5 µs y el frente brillante trepa por el canal a un tercio de la velocidad de la luz. Esto es lo que ves y lo que calienta el aire a 30.000 °C."],
+  after: ["4 · Golpes siguientes", "Por el mismo canal suelen bajar 3-5 golpes más, separados unas decenas de milisegundos. Por eso el rayo parpadea. El trueno llega después: el sonido va a 343 m/s."]
+};
+
+// ---------- Escena ----------
+const cv = $("scene"), ctx = cv.getContext("2d");
+const W = 900, GY = 760, CLOUD = 150, X0 = 450, PXM = 4;   // suelo, base nube, impacto, px por metro
+let path = [], branches = [];
+function makePath() {
+  path = []; branches = [];
+  let x = X0 + (Math.random() - .5) * 120, y = CLOUD;
+  const steps = 40;
+  for (let i = 0; i <= steps; i++) {
+    const f = i / steps;
+    path.push([x + (X0 - x) * f * f, CLOUD + (GY - 60 - CLOUD) * f]);
+    x += (Math.random() - .5) * 40;
+  }
+  path[path.length - 1] = [X0, GY - 60];
+  for (let b = 0; b < 6; b++) {
+    const k = 4 + Math.floor(Math.random() * 26), [bx, by] = path[k], seg = [[bx, by]];
+    let cx = bx, cy = by; const dir = Math.random() < .5 ? -1 : 1;
+    for (let j = 0; j < 6; j++) { cx += dir * (10 + Math.random() * 25); cy += 12 + Math.random() * 18; seg.push([cx, cy]); }
+    branches.push({ k, seg });
   }
 }
-function strike() {
-  const now = performance.now();
-  if (now - lastStrike < 120) return;
-  lastStrike = now;
-  const I = +$("I").value;
-  const w = 1.5 + Math.sqrt(I) * .6;
-  bolt = [];
-  const x0 = 200 + Math.random() * 320;
-  makeBolt(x0, 60, x0 + (Math.random() - .5) * 200, 380, 6, w, bolt);
-  flash = 1;
+function personX() { return X0 + Math.min(P.d, 100) * PXM; }
+
+function drawPerson(x, hit) {
+  ctx.save(); ctx.translate(x, GY);
+  ctx.strokeStyle = hit ? "#ef4444" : "#e8edf5"; ctx.fillStyle = ctx.strokeStyle; ctx.lineWidth = 6; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.arc(0, -78, 9, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(0, -68); ctx.lineTo(0, -34); ctx.moveTo(0, -60); ctx.lineTo(-14, -42); ctx.moveTo(0, -60); ctx.lineTo(14, -42);
+  ctx.moveTo(0, -34); ctx.lineTo(-10, 0); ctx.moveTo(0, -34); ctx.lineTo(10, 0); ctx.stroke();
+  ctx.restore();
+}
+function polyline(pts, n) {
+  ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < n; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.stroke();
 }
 function draw() {
-  const W = cv.width, H = cv.height;
-  ctx.fillStyle = "#070a10"; ctx.fillRect(0, 0, W, H);
-  if (flash > 0) { ctx.fillStyle = `rgba(200,210,255,${flash * .35})`; ctx.fillRect(0, 0, W, H); }
-  // nubes
-  ctx.fillStyle = "#1e2638";
-  for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(40 + i * 85, 40 + (i % 2) * 14, 60, 0, Math.PI * 2); ctx.fill(); }
-  // suelo
-  ctx.fillStyle = "#132016"; ctx.fillRect(0, 380, W, 40);
-  // rayo
-  if (flash > 0) {
-    ctx.lineCap = "round";
-    ctx.shadowColor = "#9ec9ff"; ctx.shadowBlur = 25 * flash;
-    bolt.forEach(s => {
-      ctx.strokeStyle = `rgba(255,255,255,${flash})`; ctx.lineWidth = s.w;
-      ctx.beginPath(); ctx.moveTo(s.x0, s.y0); ctx.lineTo(s.x1, s.y1); ctx.stroke();
-    });
-    ctx.shadowBlur = 0;
-    flash -= 0.025;
+  const s = +$("t").value, t = timeOf(s), tL = P.H * 1000 / V_LEADER, IkA = P.I;
+  const rs = strikeDist(IkA), rsPx = rs * (GY - CLOUD) / (P.H * 1000);
+  ctx.fillStyle = "#070a10"; ctx.fillRect(0, 0, W, 900);
+
+  // brillo
+  let glow = 0, phase;
+  if (t < tL) phase = (P.H * 1000 * (1 - t / tL) < rs) ? "streamer" : "leader";
+  else if (t < tL + RS_WINDOW) phase = "ret";
+  else phase = "after";
+  const dtR = t - tL;
+  if (phase === "ret") glow = 1;
+  if (phase === "after") {
+    const tr = dtR - RS_WINDOW;
+    glow = Math.max(0, 1 - tr / 0.02);
+    STROKES.forEach(ts => { const k = tr - ts; if (k >= 0 && k < 0.02) glow = Math.max(glow, 1 - k / 0.02); });
   }
-  requestAnimationFrame(draw);
+  if (glow > 0) { ctx.fillStyle = `rgba(190,205,255,${glow * .25})`; ctx.fillRect(0, 0, W, 900); }
+
+  // nube
+  ctx.fillStyle = "#1e2638";
+  for (let i = 0; i < 11; i++) { ctx.beginPath(); ctx.arc(20 + i * 88, 90 + (i % 2) * 20, 75, 0, 7); ctx.fill(); }
+  ctx.fillStyle = "#94a3b8"; ctx.font = "22px system-ui"; ctx.fillText(`Base de la nube: ${fmt(P.H, 1)} km (no a escala)`, 20, 40);
+
+  // suelo y zonas
+  ctx.fillStyle = "#132016"; ctx.fillRect(0, GY, W, 900 - GY);
+  const zone = (m0, m1, col) => { ctx.fillStyle = col; ctx.fillRect(X0 - m1 * PXM, GY, (m1 - m0) * PXM, 18); ctx.fillRect(X0 + m0 * PXM, GY, (m1 - m0) * PXM, 18); };
+  let danger = 0, warn = 0;
+  for (let m = 0; m <= 110; m += 0.5) { const r = riskAt(m, IkA).lvl; if (r === 3) danger = m; if (r >= 2) warn = m; }
+  zone(0, warn, "rgba(245,158,11,.55)"); zone(0, danger, "rgba(239,68,68,.75)");
+  ctx.fillStyle = "#94a3b8"; ctx.font = "20px system-ui";
+  for (let m = 0; m <= 100; m += 25) { ctx.fillText(m + " m", X0 + m * PXM - 14, GY + 46); }
+  ctx.fillText("rojo: muy peligroso · naranja: puede herir", 20, GY + 82);
+
+  // árbol
+  ctx.fillStyle = "#5b3a1e"; ctx.fillRect(X0 - 7, GY - 60, 14, 60);
+  ctx.fillStyle = "#1f5130"; ctx.beginPath(); ctx.arc(X0, GY - 78, 30, 0, 7); ctx.fill();
+
+  // distancia de salto (círculo alrededor de la punta del árbol)
+  if (phase === "leader" || phase === "streamer") {
+    ctx.strokeStyle = "rgba(56,189,248,.5)"; ctx.setLineDash([8, 8]); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(X0, GY - 60, Math.min(rsPx, 600), Math.PI, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  // líder / canal
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  if (phase === "leader" || phase === "streamer") {
+    const f = t / tL, n = Math.max(2, Math.floor(f * (path.length - 1)) + 1);
+    ctx.strokeStyle = "rgba(170,150,255,.85)"; ctx.lineWidth = 3; polyline(path, n);
+    branches.forEach(b => { if (b.k < n) polyline(b.seg, Math.min(b.seg.length, 1 + Math.floor((n - b.k) / 2))); });
+    if (phase === "streamer") {
+      const tipY = path[n - 1][1], gap = GY - 60 - tipY, g = Math.max(0, 1 - gap / Math.max(rsPx, 1));
+      ctx.strokeStyle = "rgba(170,150,255,.9)"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(X0, GY - 60); ctx.lineTo(X0 + 4, GY - 60 - g * gap * .45); ctx.stroke();
+      if (P.d < rs) { const px = personX(); ctx.beginPath(); ctx.moveTo(px, GY - 86); ctx.lineTo(px - 6, GY - 86 - g * 80); ctx.stroke(); }
+    }
+  } else {
+    const front = phase === "ret" ? Math.min(1, dtR * V_RETURN / (P.H * 1000)) : 1;
+    const w = 2 + Math.sqrt(IkA) * .7;
+    const bright = Math.max(glow, .12);
+    ctx.shadowColor = "#9ec9ff"; ctx.shadowBlur = 30 * glow;
+    const nLit = Math.max(2, Math.ceil(front * (path.length - 1)) + 1);
+    const lit = path.slice(path.length - nLit);
+    ctx.strokeStyle = `rgba(255,255,255,${bright})`; ctx.lineWidth = w; polyline(lit, lit.length);
+    if (phase === "ret") { ctx.strokeStyle = "rgba(170,150,255,.6)"; ctx.lineWidth = 3; polyline(path, path.length - nLit + 1); }
+    branches.forEach(b => { ctx.strokeStyle = `rgba(220,225,255,${bright * .6})`; ctx.lineWidth = w * .35; polyline(b.seg, b.seg.length); });
+    ctx.shadowBlur = 0;
+    // corriente por el suelo
+    if (glow > .05) {
+      for (let k = 1; k <= 4; k++) {
+        ctx.strokeStyle = `rgba(255,204,0,${glow * (1 - k / 5)})`; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(X0, GY + 4, k * 45, k * 9, 0, 0, Math.PI); ctx.stroke();
+      }
+    }
+    // descarga lateral
+    if (P.d < 2 && glow > .3) {
+      ctx.strokeStyle = `rgba(255,255,255,${glow})`; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(X0 + 8, GY - 40); ctx.lineTo(personX() - 6, GY - 55); ctx.stroke();
+    }
+  }
+  drawPerson(personX(), (phase === "ret" || phase === "after") && glow > .3 && riskAt(P.d, IkA).lvl === 3);
+
+  // onda de corriente
+  if (phase === "ret") {
+    const tt = dtR * 1e6, iNow = IkA * (tt < 5 ? tt / 5 : Math.pow(0.5, (tt - 5) / 70));
+    ctx.fillStyle = "#ffcc00"; ctx.font = "bold 26px system-ui";
+    ctx.fillText(`Corriente ahora: ${fmt(iNow * 1000)} A`, 20, GY - 120);
+  }
+  $("tLabel").textContent = "t = " + fmtT(t);
+  $("phase").textContent = FICHAS[phase][0];
+  $("ficha").innerHTML = `<h4>${FICHAS[phase][0]}</h4><p>${FICHAS[phase][1]}</p>`;
 }
-cv.addEventListener("pointerdown", () => { lastStrike = 0; strike(); });
-document.querySelectorAll("input").forEach(el => el.addEventListener("input", update));
-document.querySelectorAll(".presets button").forEach(b => b.onclick = () => {
-  const [i, v, q] = b.dataset.p.split(",");
-  $("I").value = i; $("V").value = v; $("Q").value = q; lastStrike = 0; update();
+
+// ---------- Paneles ----------
+function siE(j) { return j >= 1e9 ? fmt(j / 1e9, 2) + " GJ" : fmt(j / 1e6) + " MJ"; }
+function siP(w) { return w >= 1e12 ? fmt(w / 1e12, 1) + " TW" : fmt(w / 1e9, 1) + " GW"; }
+function dur(days) { return days < 1 ? fmt(days * 24) + " horas" : days < 60 ? fmt(days) + " días" : days < 730 ? fmt(days / 30.4, 1) + " meses" : fmt(days / 365, 1) + " años"; }
+const soilName = () => ({ 30: "mojado", 100: "normal", 1000: "seco" })[rho];
+
+function update() {
+  P = { I: +$("I").value, V: +$("V").value, Q: +$("Q").value, H: +$("H").value, d: +$("d").value, T: +$("T").value };
+  $("Io").textContent = fmt(P.I * 1000) + " A";
+  $("Vo").textContent = fmt(P.V) + " MV";
+  $("Qo").textContent = P.Q + " C";
+  $("Ho").textContent = fmt(P.H, 1) + " km";
+  $("do").textContent = fmt(P.d, 1) + " m";
+  const E = P.Q * P.V * 1e6, Pk = P.I * 1e3 * P.V * 1e6, kwh = E / 3.6e6, rs = strikeDist(P.I);
+  $("E").textContent = siE(E); $("kwh").textContent = fmt(kwh) + " kWh"; $("rs").textContent = fmt(rs) + " m";
+
+  const r = riskAt(P.d, P.I), vs = stepV(P.I * 1000, P.d);
+  $("risk").className = "risk r" + r.lvl; $("risk").textContent = r.txt;
+  $("vstep").textContent = P.d < 2 ? "—" : fmt(vs) + " V";
+  $("ibody").textContent = P.d < 2 ? "—" : fmt(bodyI(vs), 2) + " A";
+
+  // resultados
+  $("r_E").textContent = siE(E); $("r_P").textContent = siP(Pk); $("r_kwh").textContent = fmt(kwh) + " kWh";
+  $("r_casa").textContent = dur(kwh / 9.6); $("r_movil").textContent = fmt(kwh * 1000 / 15); $("r_gaso").textContent = fmt(E / 32e6) + " L";
+  $("r_wow").innerHTML = `En su pico descarga <b>${fmt(Pk / 28e9)} veces</b> la potencia que consume toda España (≈ 28 GW)… durante microsegundos.`;
+  const tL = P.H * 1000 / V_LEADER;
+  $("r_times").innerHTML = `<tr><th>Fase</th><th>Duración</th></tr>
+    <tr><td>Líder escalonado (${fmt(P.H, 1)} km a 200 km/s)</td><td>${fmtT(tL)}</td></tr>
+    <tr><td>Subida de la corriente al máximo</td><td>≈ 5 µs</td></tr>
+    <tr><td>Frente de retorno sube hasta la nube</td><td>${fmtT(P.H * 1000 / V_RETURN)}</td></tr>
+    <tr><td>Entre golpes sucesivos</td><td>≈ 60 ms</td></tr>
+    <tr><td>Destello completo (3-5 golpes)</td><td>≈ 0,2-0,5 s</td></tr>
+    <tr><td>El trueno llega a la persona (${fmt(P.d, 1)} m)</td><td>${fmtT(P.d / 343)}</td></tr>`;
+  $("r_I").textContent = fmt(P.I * 1000) + " A"; $("r_soil").textContent = soilName();
+  $("r_danger").innerHTML = `<tr><th>Distancia</th><th>Tensión de paso</th><th>Corriente piernas</th><th>Riesgo</th></tr>` +
+    [1, 2, 5, 10, 20, 30, 50, 100].map(m => {
+      const v = stepV(P.I * 1000, m), lv = riskAt(m, P.I).lvl;
+      return `<tr class="${Math.abs(m - P.d) < 0.6 ? "cur" : ""}"><td>${m} m</td><td>${m < 2 ? "salto lateral" : fmt(v) + " V"}</td><td>${m < 2 ? "—" : fmt(bodyI(v), 2) + " A"}</td><td>${["", "🟢 bajo", "🟠 puede herir", "🔴 muy alto"][lv]}</td></tr>`;
+    }).join("");
+  const dd = P.T * 343;
+  $("To").textContent = fmt(P.T, 1) + " s";
+  $("dist").textContent = dd < 1000 ? fmt(dd) + " m" : fmt(dd / 1000, 1) + " km";
+  $("distTxt").textContent = P.T < 30 ? "Estás al alcance: los rayos caen a más de 10 km de la tormenta. Métete en un edificio o en un coche." : "Lejos, pero espera 30 minutos tras el último trueno.";
+  $("distBox").className = "stat wide " + (P.T < 30 ? "bad" : "ok");
+  draw();
+}
+
+// ---------- Reproducción ----------
+let playing = false, lastT = 0;
+function loop(now) {
+  if (!playing) return;
+  const dt = (now - lastT) / 1000; lastT = now;
+  const s = +$("t").value;
+  const rate = s < 400 ? 130 : s < 650 ? 80 : 110;     // cada tramo dura ~3 s
+  let ns = s + rate * dt;
+  if (ns >= 1000) { ns = 1000; playing = false; $("play").textContent = "↺"; }
+  $("t").value = ns; draw();
+  if (playing) requestAnimationFrame(loop);
+}
+$("play").onclick = () => {
+  if (+$("t").value >= 1000) { $("t").value = 0; makePath(); }
+  playing = !playing; $("play").textContent = playing ? "❚❚" : "▶";
+  if (playing) { lastT = performance.now(); requestAnimationFrame(loop); }
+};
+$("t").addEventListener("input", () => { playing = false; $("play").textContent = "▶"; draw(); });
+
+document.querySelectorAll("#v-sim aside input, #T").forEach(el => el.addEventListener("input", update));
+document.querySelectorAll("#v-sim .presets button[data-p]").forEach(b => b.onclick = () => {
+  const [i, v, q] = b.dataset.p.split(","); $("I").value = i; $("V").value = v; $("Q").value = q; update();
 });
-update(); draw();
+document.querySelectorAll("#soil button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#soil button").forEach(x => x.classList.toggle("on", x === b)); rho = +b.dataset.r; update();
+});
+document.querySelectorAll("#viewTabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#viewTabs button").forEach(x => x.classList.toggle("on", x === b));
+  $("v-sim").hidden = b.dataset.v !== "sim"; $("v-res").hidden = b.dataset.v !== "res"; update(); window.scrollTo(0, 0);
+});
+makePath(); update();
 </script>
 </body>
 </html>
